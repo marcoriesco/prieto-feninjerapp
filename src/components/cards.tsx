@@ -1,101 +1,72 @@
 import { Link } from 'react-router-dom';
-import { Check, MapPin, Plus } from 'lucide-react';
-import { getStore, productsOf, sectorLabel, unitLabel } from '../data/stores';
-import type { Product, Store } from '../data/stores';
-import { brl, useApp } from '../store';
-import { ProductArt } from './ProductArt';
-import { StoreMark } from './ui';
+import { ImageOff, MapPin } from 'lucide-react';
+import { initials } from '../lib/format';
+import { useFavorites } from '../lib/queries';
+import type { Exhibitor, Product } from '../lib/types';
+import { cx, FavButton } from './ui';
 
-export function ProductCard({ product, showStore = true }: { product: Product; showStore?: boolean }) {
-  const { cart, addToCart, showToast } = useApp();
-  const store = getStore(product.storeId)!;
-  const item = cart.find((c) => c.productId === product.id);
-
-  // adição rápida: 1 unidade na primeira variação; se já estiver no orçamento, soma +1
-  const quickAdd = () => {
-    const qty = (item?.qty ?? 0) + 1;
-    addToCart({ productId: product.id, qty, variant: item?.variant ?? product.variants[0], note: item?.note ?? '' });
-    showToast(item ? `${product.name}: ${qty} ${unitLabel(product.unit)}` : `Adicionado ao orçamento de ${store.name}`, {
-      label: 'Ver orçamento',
-      to: '/orcamento',
-    });
-  };
-
+export function Mark({ e, size = 48 }: { e: Exhibitor; size?: number }) {
+  const color = e.categories[0]?.color ?? '#3a3a3a';
+  if (e.profile?.logo_url) return <img src={e.profile.logo_url} alt="" width={size} height={size} className="shrink-0 rounded-xl border border-line bg-white object-contain" style={{ width: size, height: size }} />;
   return (
-    <div className="product-card">
-      <div className="pc-art">
-        {/* imagem também leva à página do produto; fora da ordem de tab para não duplicar o link */}
-        <Link to={`/produto/${product.id}`} tabIndex={-1} aria-hidden="true" className="tap block size-full">
-          <ProductArt art={product.art} />
-        </Link>
-        {item && (
-          <span className="pc-incart">
-            <Check size={14} strokeWidth={3} /> {item.qty} no orçamento
+    <span aria-hidden="true" className="relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-surface font-extrabold text-ink-strong" style={{ width: size, height: size, fontSize: size * 0.34 }}>
+      {initials(e.name)}
+      <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: color }} />
+    </span>
+  );
+}
+
+export const ExhibitorRow = ({ e }: { e: Exhibitor }) => (
+  <Link to={`/expositores/${e.id}`} className="row tap">
+    <Mark e={e} />
+    <span className="min-w-0 flex-1">
+      <span className="block font-bold leading-snug text-ink-strong [overflow-wrap:anywhere]">{e.name}</span>
+      <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+        {e.categories.map((c) => c.name).join(', ')}
+        {e.stand && (
+          <span className="inline-flex items-center gap-0.5">
+            <MapPin size={13} /> {e.stand}
           </span>
         )}
-        <button
-          type="button"
-          className={`pc-add ${item ? 'on' : ''}`}
-          onClick={quickAdd}
-          aria-label={item ? `Adicionar mais 1 ${product.name}` : `Adicionar ${product.name} ao orçamento`}
-        >
-          <Plus size={20} strokeWidth={2.6} />
-        </button>
-      </div>
-      <Link to={`/produto/${product.id}`} className="pc-link">
-        <div className="pc-body">
-          {showStore && <span className="pc-store">{store.name}</span>}
-          <h3>{product.name}</h3>
-          <span className="pc-price">
-            <small>Ref.</small> {brl(product.priceRef)}
-            <small>/{unitLabel(product.unit)}</small>
-          </span>
-        </div>
-      </Link>
-    </div>
+      </span>
+    </span>
+    {e.plan.highlight && <span className="tag bg-brand-50 text-brand-ink">Destaque</span>}
+  </Link>
+);
+
+export function Photo({ src, alt, className }: { src?: string; alt: string; className?: string }) {
+  return src ? (
+    <img src={src} alt={alt} loading="lazy" className={cx('size-full object-cover', className)} />
+  ) : (
+    <span className={cx('grid size-full place-items-center bg-surface text-muted', className)} role="img" aria-label="Sem foto">
+      <ImageOff size={24} />
+    </span>
   );
 }
 
-export function StoreCardCompact({ store }: { store: Store }) {
+export function ProductCard({ p }: { p: Product }) {
+  const fav = useFavorites('product');
   return (
-    <Link to={`/lojas/${store.id}`} className="store-compact">
-      <div className="sc-cover" style={{ background: `linear-gradient(135deg, ${store.color}, ${store.color}cc)` }}>
-        <StoreMark store={store} size={48} />
-      </div>
-      <div className="sc-body">
-        <h3>{store.name}</h3>
-        <p>{sectorLabel(store.sector)}</p>
-        <span className="sc-stand">
-          <MapPin size={13} /> Estande {store.stand}
+    <article className="relative min-w-0">
+      <Link to={`/produtos/${p.id}`} className="tap block">
+        <span className="block aspect-square overflow-hidden rounded-2xl bg-surface">
+          <Photo src={p.urls[0]} alt="" />
         </span>
-      </div>
-    </Link>
+        <span className="mt-2 flex flex-wrap gap-1">
+          {p.is_launch && <span className="tag bg-ink-strong text-white">Lançamento</span>}
+          {p.is_demo && <span className="tag">Exemplo</span>}
+        </span>
+        <h3 className="mt-1 line-clamp-2 text-[15px] font-bold leading-snug text-ink-strong">{p.name}</h3>
+        <p className="truncate text-[13px] text-muted">{p.exhibitor}</p>
+      </Link>
+      <FavButton on={fav.has(p.id)} onClick={() => fav.toggle(p.id)} name={p.name} className="absolute right-1.5 top-1.5 bg-white" />
+    </article>
   );
 }
-
-export function StoreCard({ store }: { store: Store }) {
-  const prods = productsOf(store.id);
-  return (
-    <Link to={`/lojas/${store.id}`} className="store-card">
-      <div className="stc-head">
-        <StoreMark store={store} size={52} />
-        <div className="stc-info">
-          <h3>{store.name}</h3>
-          <p>{store.tagline}</p>
-          <div className="stc-meta">
-            <span className="tag">{sectorLabel(store.sector)}</span>
-            <span className="meta">
-              <MapPin size={13} /> {store.stand}
-            </span>
-            <span className="meta">{store.city}</span>
-          </div>
-        </div>
-      </div>
-      <div className="stc-thumbs" aria-hidden="true">
-        {prods.map((p) => (
-          <ProductArt key={p.id} art={p.art} className="stc-thumb" />
-        ))}
-      </div>
-    </Link>
-  );
-}
+export const ProductGrid = ({ list }: { list: Product[] }) => (
+  <div className="grid grid-cols-2 gap-x-3 gap-y-6">
+    {list.map((p) => (
+      <ProductCard key={p.id} p={p} />
+    ))}
+  </div>
+);

@@ -1,26 +1,45 @@
-# FENINJER+ · App demo (orçamentos)
+# FENINJER+ | Aplicativo (piloto)
 
-Web app mobile-first de demonstração para a feira virtual FENINJER+.
-React + Vite + TypeScript, Tailwind CSS v4 e Radix UI. Sem backend: o estado fica no `localStorage` do navegador.
+Piloto web do aplicativo da 84ª FENINJER, conforme `Projeto_Funcional_FENINJER.docx`.
+React, Vite, TypeScript, Tailwind CSS v4 e Radix UI. Dados no Supabase do projeto **feninjer.com.br**.
 
 ## Rodar
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173 (também exposto na rede local para abrir no celular)
-npm run build     # gera /dist estático (HashRouter + base './' → hospeda em qualquer pasta)
+npm run dev      # usa .env.development.local, se existir (modelo: .env.example)
+npm run build    # usa .env.production
 ```
 
-**Login pronto:** `demo@feninjer.com.br` / `feninjer84` (ou botão "Entrar com a conta demo").
+## Onde está cada coisa
 
-## Onde editar
-
-| O quê | Arquivo |
+| O quê | Onde |
 |---|---|
-| Lojas e produtos (5 × 5) | `src/data/stores.ts` |
-| Feira, agenda, espaços, hotéis | `src/data/fair.ts` |
-| Cores e tipografia (tokens) | `src/styles.css` → bloco `@theme` |
-| Estado (login, orçamento, envios) | `src/store.tsx` |
-| Planta do mapa | `src/pages/MapPage.tsx` |
+| Tabelas, permissões e limites | `feninjer.com.br/supabase/migrations/0012_app.sql` |
+| Plano, estande e acesso do expositor | `/admin/expositores` do site |
+| Aprovação de compradores | `/admin/compradores` do site (só administradores) |
+| Painel do expositor | `/painel` neste app |
+| Consultas ao banco | `src/lib/queries.ts` |
+| Programação, traslado, serviços e avisos (exemplos) | `src/data/fair.ts` |
+| Planta de exemplo | `src/pages/MapPage.tsx` |
 
-Todos os dados (lojas, produtos, preços, hotéis, palestrantes) são fictícios.
+As migrations ficam só no repositório do site: os dois projetos usam o mesmo banco.
+
+## Regras principais
+
+- Visitante sem login vê expositores, mapa, programação, hotéis e notícias.
+- Produtos, orçamentos e reuniões exigem comprador **aprovado**. A regra está no banco (RLS).
+- Plano é marcado manualmente em `exhibitors.plan`. Benefícios e limites ficam em `exhibitor_plans`.
+- Produtos não têm preço.
+
+## Dados de exemplo
+
+`scripts/seed-demo.mjs` marca 4 expositores existentes com planos Pro/Avançado, cadastra produtos com o selo
+"Exemplo" e cria três contas demo. Com `--remover`, desfaz tudo.
+
+## Publicação
+
+1. Aplicar a migration (`node --env-file=.env.local scripts/db-migrate.mjs`, no projeto do site).
+2. Publicar o site (o `/admin/expositores` novo depende da migration).
+3. Publicar este app na Vercel.
+4. Supabase, Authentication, URL Configuration: incluir o endereço do app em **Redirect URLs**.

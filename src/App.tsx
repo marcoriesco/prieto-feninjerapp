@@ -1,84 +1,80 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { BottomNav, Toaster, TopBar } from './components/ui';
-import { useApp } from './store';
-import { Login, Register } from './pages/Auth';
+import { BottomNav, Loading, Toaster, TopBar } from './components/ui';
+import { useAuth } from './lib/auth';
+import { ForgotPassword, Login, NewPassword, Register } from './pages/Auth';
 import { Home } from './pages/Home';
-import { ProductPage, StorePage, Stores } from './pages/Stores';
-import { Cart, Checkout, QuoteSent } from './pages/Quote';
+import { ExhibitorPage, Exhibitors } from './pages/Exhibitors';
+import { ProductPage, Products } from './pages/Products';
 import { MapPage } from './pages/MapPage';
-import { Agenda } from './pages/Agenda';
-import { Hotels } from './pages/Hotels';
-import { Profile } from './pages/Profile';
-import { TalkDetail, Talks } from './pages/Talks';
+import { Hotels, NewsPage, News, Notices, Programme, Services, SoonPage } from './pages/Info';
+import { QuotePage } from './pages/Quote';
+import { Favorites, ListPage, MyArea, MyData, MyMeetings, MyQuotes } from './pages/MyArea';
 
-function RequireAuth() {
-  const { user } = useApp();
-  const loc = useLocation();
-  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
-  return <Outlet />;
-}
+const Panel = lazy(() => import('./pages/painel/Panel'));
 
-/** Telas principais: barra superior + navegação inferior. */
-function TabLayout() {
+function Main({ top }: { top?: boolean }) {
   return (
-    <>
-      <TopBar />
+    <div className="app-frame">
+      {top && <TopBar />}
       <main className="pb-nav">
         <Outlet />
       </main>
       <BottomNav />
-    </>
+    </div>
   );
 }
-
-/** Telas internas com cabeçalho próprio, mantendo a navegação inferior. */
-function InnerLayout() {
-  return (
-    <>
-      <main className="pb-nav">
-        <Outlet />
-      </main>
-      <BottomNav />
-    </>
-  );
+function Private() {
+  const { ready, user } = useAuth();
+  const { pathname } = useLocation();
+  if (!ready) return <Loading />;
+  return user ? <Outlet /> : <Navigate to="/entrar" replace state={{ from: pathname }} />;
 }
 
 export default function App() {
-  const { user } = useApp();
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-
   return (
-    <div className="app-frame">
+    <>
       <Routes>
-        <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-        <Route path="/cadastro" element={user ? <Navigate to="/" replace /> : <Register />} />
-        <Route element={<RequireAuth />}>
-          <Route element={<TabLayout />}>
-            <Route index element={<Home />} />
-            <Route path="lojas" element={<Stores />} />
-            <Route path="mapa" element={<MapPage />} />
-            <Route path="agenda" element={<Agenda />} />
-            <Route path="orcamento" element={<Cart />} />
+        <Route element={<Main top />}>
+          <Route index element={<Home />} />
+          <Route path="expositores" element={<Exhibitors />} />
+          <Route path="mapa" element={<MapPage />} />
+          <Route path="programacao" element={<Programme />} />
+          <Route path="minha-area" element={<MyArea />} />
+        </Route>
+        <Route element={<Main />}>
+          <Route path="expositores/:id" element={<ExhibitorPage />} />
+          <Route path="produtos" element={<Products />} />
+          <Route path="produtos/:id" element={<ProductPage />} />
+          <Route path="orcamento" element={<QuotePage />} />
+          <Route path="hospedagem" element={<Hotels />} />
+          <Route path="servicos" element={<Services />} />
+          <Route path="noticias" element={<News />} />
+          <Route path="noticias/:id" element={<NewsPage />} />
+          <Route path="notificacoes" element={<Notices />} />
+          <Route path="em-construcao/:key" element={<SoonPage />} />
+          <Route path="entrar" element={<Login />} />
+          <Route path="cadastro" element={<Register />} />
+          <Route path="recuperar-senha" element={<ForgotPassword />} />
+          <Route element={<Private />}>
+            <Route path="nova-senha" element={<NewPassword />} />
+            <Route path="minha-area/dados" element={<MyData />} />
+            <Route path="minha-area/favoritos" element={<Favorites />} />
+            <Route path="minha-area/listas/:id" element={<ListPage />} />
+            <Route path="minha-area/orcamentos" element={<MyQuotes />} />
+            <Route path="minha-area/reunioes" element={<MyMeetings />} />
           </Route>
-          <Route element={<InnerLayout />}>
-            <Route path="lojas/:id" element={<StorePage />} />
-            <Route path="hospedagem" element={<Hotels />} />
-            <Route path="palestras" element={<Talks />} />
-            <Route path="palestras/:id" element={<TalkDetail />} />
-            <Route path="perfil" element={<Profile />} />
-          </Route>
-          {/* telas com barra de ação fixa no rodapé */}
-          <Route path="produto/:id" element={<ProductPage />} />
-          <Route path="checkout/:storeId" element={<Checkout />} />
-          <Route path="enviado/:quoteId" element={<QuoteSent />} />
+        </Route>
+        <Route element={<Private />}>
+          <Route path="painel/*" element={<Suspense fallback={<Loading />}><Panel /></Suspense>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toaster />
-    </div>
+    </>
   );
 }

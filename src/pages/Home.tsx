@@ -1,187 +1,143 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BedDouble, CalendarDays, ClipboardList, Clock, Map, MapPin, Mic, Store as StoreIcon } from 'lucide-react';
-import { TALKS } from '../data/talks';
-import { TalkCardCompact } from './Talks';
-import { DAYS, EVENTS, EVENT_CATS, FAIR, PLACES } from '../data/fair';
-import { PRODUCTS, SECTORS, STORES, getProduct } from '../data/stores';
-import type { SectorId } from '../data/stores';
-import { ProductCard, StoreCardCompact } from '../components/cards';
-import { Chips, SectionTitle } from '../components/ui';
-import { useApp } from '../store';
-import { countdown } from '../utils';
+import { BedDouble, BusFront, CalendarDays, Gem, IdCard, Map, Newspaper, Sparkles, Store } from 'lucide-react';
+import { Mark, Photo, ProductCard } from '../components/cards';
+import { SectionTitle, useTitle } from '../components/ui';
+import { FAIR } from '../data/fair';
+import { useAuth } from '../lib/auth';
+import { fmtDate, mediaUrl } from '../lib/format';
+import { useExhibitors, usePosts, useProducts } from '../lib/queries';
+
+const QUICK = [
+  { to: '/expositores', label: 'Expositores', icon: Store },
+  { to: '/mapa', label: 'Mapa', icon: Map },
+  { to: '/programacao', label: 'Programação', icon: CalendarDays },
+  { to: '/produtos', label: 'Produtos', icon: Gem },
+  { to: '/produtos?lancamentos=1', label: 'Lançamentos', icon: Sparkles },
+  { to: '/servicos', label: 'Traslado', icon: BusFront },
+  { to: '/hospedagem', label: 'Hospedagem', icon: BedDouble },
+  { to: '/em-construcao/credenciamento', label: 'Credencial', icon: IdCard },
+];
+
+function countdown() {
+  const now = Date.now();
+  if (now > FAIR.end.getTime()) return 'Edição encerrada';
+  if (now >= FAIR.start.getTime()) return 'A feira está acontecendo';
+  const d = Math.ceil((FAIR.start.getTime() - now) / 86_400_000);
+  return d === 1 ? 'Falta 1 dia' : `Faltam ${d} dias`;
+}
 
 export function Home() {
-  const { user, cart } = useApp();
-  const [now, setNow] = useState(Date.now());
-  const [sector, setSector] = useState<'all' | SectorId>('all');
-  const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  const cd = countdown(FAIR.start, now);
-  const firstName = user?.name.split(' ')[0];
-  const products = useMemo(() => PRODUCTS.filter((p) => sector === 'all' || STORES.find((s) => s.id === p.storeId)?.sector === sector), [sector]);
-  const visible = expanded ? products : products.slice(0, 6);
-  const cartStores = new Set(cart.map((c) => getProduct(c.productId)?.storeId)).size;
-  const nextEvents = EVENTS.slice(0, 3);
+  useTitle('Início');
+  const { user, member } = useAuth();
+  const posts = usePosts();
+  const exhibitors = useExhibitors();
+  const products = useProducts();
+  const top = exhibitors.data?.filter((e) => e.plan.highlight) ?? [];
+  const topIds = new Set(top.map((e) => e.id));
+  const featured = products.data?.filter((p) => topIds.has(p.exhibitor_id)).slice(0, 6) ?? [];
 
   return (
-    <div className="page home">
-      <p className="greeting">
-        Olá, <strong>{firstName}</strong> 👋
-      </p>
-
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-rings" aria-hidden="true" />
-        <span className="hero-eyebrow">{FAIR.edition} edição · {FAIR.name}</span>
-        <h1 id="hero-title">{FAIR.slogan}</h1>
-        <p className="hero-place">
-          <CalendarDays size={16} /> {FAIR.datesLabel}
+    <>
+      <section className="bg-ink-strong px-4 pb-7 pt-8 text-white">
+        <p className="text-sm font-semibold text-white/75">{FAIR.dates}</p>
+        <h1 className="mt-1 text-[34px] font-extrabold leading-[1.08] tracking-tight">
+          {FAIR.edition} FENINJER<span className="text-brand">+</span>
+        </h1>
+        <p className="mt-3 text-[15px] text-white/85">
+          {FAIR.venue}, {FAIR.halls}
+          <br />
+          São Paulo, SP
         </p>
-        <p className="hero-place">
-          <MapPin size={16} /> {FAIR.venue} · {FAIR.halls}
-        </p>
-
-        <div className="countdown" aria-label={`Faltam ${cd.days} dias para a feira`}>
-          <span className="cd-label">Faltam</span>
-          <div className="cd-box">
-            <strong>{cd.days}</strong>
-            <small>dias</small>
-          </div>
-          <div className="cd-box">
-            <strong>{String(cd.hours).padStart(2, '0')}</strong>
-            <small>horas</small>
-          </div>
-          <div className="cd-box">
-            <strong>{String(cd.minutes).padStart(2, '0')}</strong>
-            <small>min</small>
-          </div>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {member ? (
+            <Link to="/painel" className="btn btn-primary">Painel da empresa</Link>
+          ) : user ? (
+            <Link to="/produtos" className="btn btn-primary">Ver produtos</Link>
+          ) : (
+            <Link to="/cadastro" className="btn btn-primary">Cadastrar minha loja</Link>
+          )}
+          <strong className="text-[15px]">{countdown()}</strong>
         </div>
+      </section>
 
-        <div className="hero-stats">
-          {FAIR.stats.map((s) => (
-            <div key={s.label}>
-              <strong>{s.value}</strong>
-              <span>{s.label}</span>
+      <div className="page">
+        <nav aria-label="Acessos rápidos" className="grid grid-cols-4 gap-y-4 pt-2">
+          {QUICK.map(({ to, label, icon: Icon }) => (
+            <Link key={label} to={to} className="tap flex flex-col items-center gap-1.5 text-center text-xs font-semibold text-ink-strong">
+              <span className="grid size-14 place-items-center rounded-2xl bg-surface">
+                <Icon size={23} strokeWidth={1.8} />
+              </span>
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {!!top.length && (
+          <>
+            <SectionTitle title="Expositores em destaque" to="/expositores" />
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
+              {top.map((e) => (
+                <Link key={e.id} to={`/expositores/${e.id}`} className="card tap flex w-36 shrink-0 flex-col gap-3 p-4">
+                  <Mark e={e} size={52} />
+                  <span className="line-clamp-2 text-sm font-bold leading-snug text-ink-strong">{e.name}</span>
+                </Link>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
-
-      <nav className="quick" aria-label="Atalhos">
-        <Link to="/mapa" className="quick-item">
-          <span className="qi-icon"><Map size={22} /></span>Mapa
-        </Link>
-        <Link to="/agenda" className="quick-item">
-          <span className="qi-icon"><CalendarDays size={22} /></span>Agenda
-        </Link>
-        <Link to="/palestras" className="quick-item">
-          <span className="qi-icon"><Mic size={22} /></span>Palestras
-        </Link>
-        <Link to="/hospedagem" className="quick-item">
-          <span className="qi-icon"><BedDouble size={22} /></span>Hotéis
-        </Link>
-        <Link to="/lojas" className="quick-item">
-          <span className="qi-icon"><StoreIcon size={22} /></span>Expositores
-        </Link>
-      </nav>
-
-      {cart.length > 0 && (
-        <Link to="/orcamento" className="cart-banner">
-          <ClipboardList size={22} />
-          <span>
-            <strong>
-              {cart.length} {cart.length === 1 ? 'item' : 'itens'} para orçar
-            </strong>
-            <small>
-              em {cartStores} {cartStores === 1 ? 'loja' : 'lojas'} · revise e envie
-            </small>
-          </span>
-          <ArrowRight size={20} />
-        </Link>
-      )}
-
-      <section>
-        <SectionTitle title="Expositores" to="/lojas" />
-        <div className="h-scroll">
-          {STORES.map((s) => (
-            <StoreCardCompact key={s.id} store={s} />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle title="Produtos para orçar" />
-        <Chips
-          label="Filtrar produtos por setor"
-          value={sector}
-          onChange={(v) => {
-            setSector(v);
-            setExpanded(false);
-          }}
-          options={[{ id: 'all' as const, label: 'Todos' }, ...SECTORS.map((s) => ({ id: s.id, label: s.label }))]}
-        />
-        <div className="product-grid">
-          {visible.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-        {products.length > visible.length && (
-          <button className="btn btn-outline btn-block" onClick={() => setExpanded(true)}>
-            Ver mais {products.length - visible.length} produtos
-          </button>
+          </>
         )}
-      </section>
 
-      <section>
-        <SectionTitle title="Agenda da feira" to="/agenda" linkLabel="Ver agenda" />
-        <div className="event-mini-list">
-          {nextEvents.map((e) => {
-            const cat = EVENT_CATS.find((c) => c.id === e.cat)!;
-            const day = DAYS.find((d) => d.day === e.day)!;
-            return (
-              <Link to={`/agenda?dia=${e.day}`} key={e.id} className="event-mini">
-                <div className="em-date">
-                  <small>{day.short}</small>
-                  <strong>{e.day}</strong>
-                  <small>fev</small>
+        {!!featured.length && (
+          <>
+            <SectionTitle title="Produtos em destaque" to="/produtos" />
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
+              {featured.map((p) => (
+                <div key={p.id} className="w-40 shrink-0">
+                  <ProductCard p={p} />
                 </div>
-                <div className="em-body">
-                  <span className="em-cat" style={{ color: cat.color }}>{cat.label}</span>
-                  <h3>{e.title}</h3>
-                  <span className="meta">
-                    <Clock size={13} /> {e.start} · {PLACES[e.place].name}
+              ))}
+            </div>
+          </>
+        )}
+
+        <section className="mt-8 flex items-center justify-between gap-4 rounded-2xl bg-surface p-4">
+          <div>
+            <h2 className="h2">Cotação do ouro</h2>
+            <p className="text-[13px]">Fonte oficial e horário da atualização a definir.</p>
+          </div>
+          <p className="shrink-0 text-right">
+            <strong className="block text-lg tabular-nums text-ink-strong">R$ 000,00</strong>
+            <span className="text-xs">por grama, exemplo</span>
+          </p>
+        </section>
+
+        <aside aria-label="Espaço publicitário" className="mt-4 grid min-h-24 place-items-center rounded-2xl border border-dashed border-[#c9ced3] p-4 text-center text-sm text-muted">
+          Espaço para banner de patrocinador
+        </aside>
+
+        {!!posts.data?.length && (
+          <>
+            <SectionTitle title="Notícias" to="/noticias" label="Ver todas" />
+            <div className="flex flex-col gap-4">
+              {posts.data.slice(0, 3).map((n) => (
+                <Link key={n.id} to={`/noticias/${n.id}`} className="tap flex gap-3">
+                  <span className="size-24 shrink-0 overflow-hidden rounded-xl">
+                    <Photo src={mediaUrl(n.image?.src)} alt="" />
                   </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle title="FENINJER+ Talks" to="/palestras" linkLabel="Ver palestras" />
-        <div className="h-scroll">
-          {TALKS.slice(0, 6).map((t) => (
-            <TalkCardCompact key={t.id} talk={t} />
-          ))}
-        </div>
-      </section>
-
-      <Link to="/hospedagem" className="promo-card">
-        <BedDouble size={28} />
-        <div>
-          <strong>Hotéis parceiros com tarifa especial</strong>
-          <span>Até 18% de desconto e traslado gratuito até a feira</span>
-        </div>
-        <ArrowRight size={20} />
-      </Link>
-
-      <p className="demo-foot">Ambiente de demonstração · lojas, produtos e preços fictícios</p>
-    </div>
+                  <span className="min-w-0">
+                    <span className="line-clamp-3 font-bold leading-snug text-ink-strong">{n.title}</span>
+                    <span className="mt-1 block text-[13px] text-muted">{fmtDate(n.date)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+        {posts.isError && (
+          <p className="mt-8 flex items-center gap-2 text-sm text-muted">
+            <Newspaper size={18} /> Notícias indisponíveis no momento.
+          </p>
+        )}
+      </div>
+    </>
   );
 }
