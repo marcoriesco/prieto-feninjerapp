@@ -28,8 +28,8 @@ export const PLACES: Record<PlaceId, { name: string; text: string }> = {
   entrada: { name: 'Entrada e credenciamento', text: 'Acesso, guarda-volumes e informações.' },
 };
 
-export type FairEvent = { id: string; date: string; start: string; end: string; title: string; place: PlaceId; text: string };
-export const EVENTS: FairEvent[] = [
+type SampleEvent = { id: string; date: string; start: string; end: string; title: string; place: PlaceId; text: string };
+export const EVENTS: SampleEvent[] = [
   { id: 'e1', date: '2027-02-15', start: '10:00', end: '11:00', title: 'Abertura da 84ª FENINJER+', place: 'auditorio', text: 'Cerimônia de abertura.' },
   { id: 'e2', date: '2027-02-15', start: '11:30', end: '12:30', title: 'Tendências de joalheria', place: 'auditorio', text: 'Palestrante a confirmar.' },
   { id: 'e3', date: '2027-02-15', start: '16:00', end: '18:00', title: 'Rodada de negócios', place: 'arena', text: 'Encontros entre lojistas e fabricantes.' },
@@ -42,8 +42,8 @@ export const EVENTS: FairEvent[] = [
 ];
 
 export const SHUTTLES = [
-  { from: 'Hotéis conveniados', to: 'Transamérica Expo Center', days: '15 a 18 de fevereiro', out: 'Ida: horário a confirmar', back: 'Volta: horário a confirmar' },
-  { from: 'Estação de metrô a definir', to: 'Transamérica Expo Center', days: '15 a 18 de fevereiro', out: 'Ida: horário a confirmar', back: 'Volta: horário a confirmar' },
+  { from: 'Hotéis conveniados', to: 'Transamérica Expo Center', days: '15 a 18 de fevereiro', out: 'Horário a confirmar', back: 'Horário a confirmar' },
+  { from: 'Estação de metrô a definir', to: 'Transamérica Expo Center', days: '15 a 18 de fevereiro', out: 'Horário a confirmar', back: 'Horário a confirmar' },
 ];
 export const SERVICES = [
   { name: 'Guarda-volumes', text: 'Na entrada principal.' },

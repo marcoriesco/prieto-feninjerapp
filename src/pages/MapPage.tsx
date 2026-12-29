@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Minus, Plus } from 'lucide-react';
 import { Mark } from '../components/cards';
 import { Sample, Sheet, useTitle } from '../components/ui';
-import { EVENTS, PLACES, PlaceId } from '../data/fair';
+import { PLACES, PlaceId } from '../data/fair';
+import { useProgramme } from '../lib/fair-content';
 import { initials, norm } from '../lib/format';
 import { useExhibitors } from '../lib/queries';
 import { SearchBox } from './Exhibitors';
@@ -30,6 +31,7 @@ export function MapPage() {
   const box = useRef<HTMLDivElement>(null);
   const { data = [] } = useExhibitors();
   const byStand = useMemo(() => new Map(data.filter((e) => e.stand).map((e) => [e.stand!, e])), [data]);
+  const events = useProgramme().data?.events ?? [];
   const stand = params.get('estande');
   const local = params.get('local') as PlaceId | null;
   const sel = stand ? byStand.get(stand) : undefined;
@@ -132,7 +134,7 @@ export function MapPage() {
         {place && (
           <>
             <p>{place.text}</p>
-            {EVENTS.some((e) => e.place === local) && <Link to="/programacao" className="btn btn-primary mt-5 w-full">Ver programação</Link>}
+            {events.some((e) => e.place === local) && <Link to="/programacao" className="btn btn-primary mt-5 w-full">Ver programação</Link>}
           </>
         )}
       </Sheet>

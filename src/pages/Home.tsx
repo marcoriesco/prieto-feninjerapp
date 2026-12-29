@@ -4,8 +4,9 @@ import { AtSign, BedDouble, Bookmark, BusFront, CalendarDays, ChevronRight, Gem,
 import { ExhibitorRow, Mark, Photo, ProductCard } from '../components/cards';
 import { Gate } from '../components/Gate';
 import { Pending, SectionTitle, Status, useTitle } from '../components/ui';
-import { DAYS, EVENTS, FAIR, PLACES, SHUTTLES } from '../data/fair';
+import { DAYS, FAIR } from '../data/fair';
 import { useAuth } from '../lib/auth';
+import { endsAt, placeName, useFairServices, useProgramme } from '../lib/fair-content';
 import { fmtDate, fmtDateTime, mediaUrl, waLink } from '../lib/format';
 import { activeBanners, HomeConfig, ModuleId, SAMPLE_NOTICES, safeHref, useHome, visibleModules } from '../lib/home';
 import { useExhibitors, useFavorites, useHotels, useMeetings, useMyProducts, usePosts, useProducts, useQuotes } from '../lib/queries';
@@ -225,22 +226,24 @@ function Credential({ name, company, status, logged }: { name?: string; company?
 /* ------------------------------------------------------------ feira */
 function ProgrammeSummary() {
   const saved = useSaved();
-  const now = new Date();
-  // dia da feira em curso; antes dela, o primeiro dia
-  const next = EVENTS.filter((e) => new Date(`${e.date}T${e.end}:00-03:00`) > now);
-  const list = (next.length ? next : EVENTS).slice(0, 4);
-  const day = DAYS.find((d) => d.date === list[0].date)?.label;
-  const same = list.filter((e) => e.date === list[0].date);
+  const q = useProgramme();
+  const events = q.data?.events ?? [];
+  // dia da feira em curso; antes dela, o primeiro dia com atividade
+  const next = events.filter((e) => endsAt(e) > Date.now());
+  const list = next.length ? next : events;
+  const same = list.filter((e) => e.date === list[0].date).slice(0, 4);
   return (
     <section>
       <SectionTitle title="Programação" to="/programacao" label="Ver completa" />
-      <p className="-mt-2 mb-1 flex items-center gap-2 text-sm">{day} de fevereiro <SampleTag /></p>
+      <Pending q={q} />
+      {q.data && !events.length && <p className="text-sm">A programação será publicada em breve.</p>}
+      {!!same.length && <p className="-mt-2 mb-1 flex items-center gap-2 text-sm">{DAYS.find((d) => d.date === same[0].date)?.label} de fevereiro {q.data?.sample && <SampleTag />}</p>}
       {same.map((e) => (
         <Link key={e.id} to="/programacao" className="row">
           <strong className="w-12 shrink-0 text-sm tabular-nums text-ink-strong">{e.start}</strong>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <span className="block font-bold leading-snug text-ink-strong">{e.title}</span>
-            <span className="text-[13px] text-muted">{PLACES[e.place].name}</span>
+            <span className="text-[13px] text-muted">{[placeName(e), e.speaker].filter(Boolean).join(', ')}</span>
           </span>
           {saved.ids.includes(e.id) && <Bookmark size={18} className="shrink-0 fill-brand text-brand" aria-label="Salvo" />}
         </Link>
@@ -324,22 +327,28 @@ function Highlights() {
 }
 
 function Shuttles() {
+  const q = useFairServices();
+  const list = q.data?.shuttles ?? [];
   return (
     <section>
       <SectionTitle title="Traslado" to="/servicos" label="Ver detalhes" />
-      <div className="card px-4">
-        {SHUTTLES.map((s) => (
-          <Link key={s.from} to="/servicos" className="row">
-            <BusFront size={21} className="shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 text-sm">
-              <strong className="block text-ink-strong">{s.from}</strong>
-              Até {s.to}
-              <span className="block text-[13px] text-muted">Horários a confirmar</span>
-            </span>
-            <SampleTag />
-          </Link>
-        ))}
-      </div>
+      <Pending q={q} />
+      {q.data && !list.length && <p className="text-sm">Rotas e horários serão publicados em breve.</p>}
+      {!!list.length && (
+        <div className="card px-4">
+          {list.slice(0, 3).map((s, i) => (
+            <Link key={i} to="/servicos" className="row">
+              <BusFront size={21} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+                <strong className="block text-ink-strong">{s.from}</strong>
+                Até {s.to}
+                <span className="block text-[13px] text-muted">{q.data?.sample ? 'Horários a confirmar' : s.out ? `Ida: ${s.out}` : s.days}</span>
+              </span>
+              {q.data?.sample && <SampleTag />}
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { Bell, Bookmark, BusFront, Hammer } from 'lucide-react';
 import { Photo } from '../components/cards';
 import { Chips, cx, Empty, PageHeader, Pending, Sample, SectionTitle, useTitle } from '../components/ui';
-import { DAYS, EVENTS, FAIR, PLACES, SERVICES, SHUTTLES, SOON, Soon } from '../data/fair';
+import { DAYS, FAIR, SOON, Soon } from '../data/fair';
+import { mapPlace, placeName, useFairServices, useProgramme } from '../lib/fair-content';
 import { fmtDate, mediaUrl } from '../lib/format';
 import { markSeen, SAMPLE_NOTICES, safeHref, useHome } from '../lib/home';
 import { useHotels, usePost, usePosts } from '../lib/queries';
@@ -35,12 +36,14 @@ export function Programme() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const [day, setDay] = useState(DAYS.find((d) => d.date === today)?.date ?? DAYS[0].date);
   const saved = useSaved();
-  const list = EVENTS.filter((e) => (day === 'salvos' ? saved.ids.includes(e.id) : e.date === day));
+  const q = useProgramme();
+  const list = (q.data?.events ?? []).filter((e) => (day === 'salvos' ? saved.ids.includes(e.id) : e.date === day));
   return (
     <div className="page">
       <h1 className="h1 mb-3">Programação</h1>
-      <Sample>A programação oficial da {FAIR.edition} edição ainda será enviada pela organização.</Sample>
+      {q.data?.sample && <Sample>A programação oficial da {FAIR.edition} edição ainda será enviada pela organização.</Sample>}
       <Chips label="Dia" value={day} onChange={setDay} options={[...DAYS.map((d) => ({ id: d.date, label: d.label })), { id: 'salvos', label: 'Salvos' }]} />
+      <Pending q={q} />
       <ol className="mt-2">
         {list.map((e) => {
           const on = saved.ids.includes(e.id);
@@ -50,11 +53,24 @@ export function Programme() {
                 <strong className="block text-ink-strong">{e.start}</strong>
                 <span className="text-muted">{e.end}</span>
               </p>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {day === 'salvos' && <p className="text-[13px] font-semibold text-muted">{DAYS.find((d) => d.date === e.date)?.label}</p>}
                 <h2 className="font-bold leading-snug text-ink-strong">{e.title}</h2>
-                <p className="text-sm">{e.text}</p>
-                <Link to={`/mapa?local=${e.place}`} className="link min-h-9 text-[13px]">{PLACES[e.place].name}</Link>
+                {e.text && <p className="whitespace-pre-line text-sm">{e.text}</p>}
+                {e.speaker && (
+                  <div className="mt-2 flex items-center gap-3">
+                    {e.photo && <img src={mediaUrl(e.photo.src)} alt="" loading="lazy" className="size-12 shrink-0 rounded-full object-cover" />}
+                    <p className="min-w-0 text-sm font-semibold text-ink-strong">{e.speaker}</p>
+                  </div>
+                )}
+                {e.bio && (
+                  <details className="text-sm">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">Sobre o palestrante</summary>
+                    <p className="whitespace-pre-line pb-2">{e.bio}</p>
+                  </details>
+                )}
+                {e.sponsor && <p className="mt-1 text-[13px] text-muted">Patrocínio: {e.sponsor}</p>}
+                {mapPlace(e) ? <Link to={`/mapa?local=${e.place}`} className="link min-h-9 text-[13px]">{placeName(e)}</Link> : <p className="mt-1 text-[13px] text-muted">{placeName(e)}</p>}
               </div>
               <button className="icon-btn tap" aria-pressed={on} aria-label={`Salvar ${e.title}`} onClick={() => saved.toggle(e.id)}>
                 <Bookmark size={21} className={on ? 'fill-brand text-brand' : ''} />
@@ -63,7 +79,8 @@ export function Programme() {
           );
         })}
       </ol>
-      {!list.length && <Empty title="Nenhuma atividade salva" text="Toque no marcador de uma atividade para guardar aqui." />}
+      {q.data && !list.length &&
+        (day === 'salvos' ? <Empty title="Nenhuma atividade salva" text="Toque no marcador de uma atividade para guardar aqui." /> : <Empty title="Nada publicado neste dia" text="A programação pode mudar. Volte a consultar mais perto da feira." />)}
     </div>
   );
 }
@@ -126,29 +143,41 @@ export function Hotels() {
 /* ------------------------------------------------------------ traslado e serviços */
 export function Services() {
   useTitle('Traslado e serviços');
+  const q = useFairServices();
+  const d = q.data;
   return (
     <>
       <PageHeader title="Traslado e serviços" />
       <div className="page">
-        <Sample>Rotas e horários oficiais ainda serão enviados pela organização.</Sample>
+        {d?.sample && <Sample>Rotas e horários oficiais ainda serão enviados pela organização.</Sample>}
         <h2 className="h2 mb-3">Traslado</h2>
+        <Pending q={q} />
+        {d && !d.shuttles.length && <p className="text-sm">Rotas e horários serão publicados em breve.</p>}
         <div className="flex flex-col gap-3">
-          {SHUTTLES.map((s) => (
-            <div key={s.from} className="card flex gap-3 p-4">
+          {d?.shuttles.map((s, i) => (
+            <div key={i} className="card flex gap-3 p-4">
               <BusFront size={22} className="mt-0.5 shrink-0 text-brand-ink" />
-              <div className="text-sm">
+              <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                 <p className="font-bold text-ink-strong">{s.from}</p>
                 <p>Até {s.to}</p>
-                <p className="mt-1 text-muted">{s.days}. {s.out}. {s.back}.</p>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                  {([['Dias', s.days], ['Ida', s.out], ['Volta', s.back]] as const).map(([k, v]) => v && (
+                    <Fragment key={k}>
+                      <dt className="text-muted">{k}</dt>
+                      <dd>{v}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+                {s.info && <p className="mt-2 whitespace-pre-line">{s.info}</p>}
               </div>
             </div>
           ))}
         </div>
-        <SectionTitle title="Serviços na feira" />
-        {SERVICES.map((s) => (
-          <div key={s.name} className="border-b border-line py-3 last:border-0">
+        {!!d?.services.length && <SectionTitle title="Serviços na feira" />}
+        {d?.services.map((s, i) => (
+          <div key={i} className="border-b border-line py-3 last:border-0 [overflow-wrap:anywhere]">
             <h3 className="font-bold text-ink-strong">{s.name}</h3>
-            <p className="text-sm">{s.text}</p>
+            <p className="whitespace-pre-line text-sm">{s.text}</p>
           </div>
         ))}
         <SectionTitle title="Local e horário" />
