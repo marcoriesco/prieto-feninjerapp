@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { BottomNav, Loading, Toaster, TopBar } from './components/ui';
+import { BottomNav, DeskBar, Loading, SideNav, Toaster, TopBar } from './components/ui';
 import { useAuth } from './lib/auth';
 import { ForgotPassword, Login, NewPassword, Register } from './pages/Auth';
 import { Home } from './pages/Home';
@@ -15,12 +15,16 @@ const Panel = lazy(() => import('./pages/painel/Panel'));
 
 function Main({ top }: { top?: boolean }) {
   return (
-    <div className="app-frame">
-      {top && <TopBar />}
-      <main className="pb-nav">
-        <Outlet />
-      </main>
-      <BottomNav />
+    <div className="flex min-h-dvh">
+      <SideNav />
+      <div className="min-w-0 flex-1">
+        {top && <TopBar />}
+        <DeskBar />
+        <main className="pb-nav">
+          <Outlet />
+        </main>
+        <BottomNav />
+      </div>
     </div>
   );
 }

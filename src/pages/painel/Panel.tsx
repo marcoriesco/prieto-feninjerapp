@@ -25,7 +25,7 @@ export default function Panel() {
   if (!member) return <Navigate to="/minha-area" replace />;
   const e = q.data?.find((x) => x.id === member.exhibitor_id);
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-line bg-white pt-safe">
         <div className="mx-auto max-w-5xl px-4">
           <div className="flex h-14 items-center justify-between gap-3">
@@ -34,7 +34,7 @@ export default function Panel() {
           </div>
           <nav aria-label="Painel" className="no-scrollbar -mx-4 flex gap-5 overflow-x-auto px-4">
             {TABS.map(([to, label]) => (
-              <NavLink key={to} to={`/painel${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => cx('flex min-h-11 shrink-0 items-center border-b-2 text-sm font-bold', isActive ? 'border-brand text-ink-strong' : 'border-transparent text-muted')}>{label}</NavLink>
+              <NavLink key={to} to={`/painel${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => cx('flex min-h-11 shrink-0 items-center border-b-2 text-sm font-semibold', isActive ? 'border-brand text-ink-strong' : 'border-transparent text-muted')}>{label}</NavLink>
             ))}
           </nav>
         </div>
@@ -134,7 +134,7 @@ function ProfileForm({ e }: { e: Exhibitor }) {
   const file = (k: 'logo_url' | 'cover_url', label: string, box: string) => (
     <div>
       <p className="mb-1.5 text-[13px] font-semibold">{label}</p>
-      <label className={cx('relative grid cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-[#c9ced3] bg-surface text-sm focus-within:ring-2 focus-within:ring-brand', box)}>
+      <label className={cx('relative grid cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-[#d3ccc0] bg-surface text-sm focus-within:ring-2 focus-within:ring-brand', box)}>
         {media[k] ? <img src={media[k]!} alt="" className="size-full object-contain" /> : <ImagePlus size={24} className="text-muted" />}
         <input type="file" accept="image/*" className="sr-only" aria-label={`Escolher ${label.toLowerCase()}`} onChange={(ev) => pick(k, ev.target.files?.[0])} />
       </label>
@@ -176,7 +176,7 @@ function ProductsAdmin({ e }: { e: Exhibitor }) {
         <div key={p.id} className="row">
           <span className="size-14 shrink-0 overflow-hidden rounded-xl"><Photo src={p.urls[0]} alt="" /></span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-ink-strong [overflow-wrap:anywhere]">{p.name}</p>
+            <p className="font-semibold text-ink-strong [overflow-wrap:anywhere]">{p.name}</p>
             <p className="text-[13px] text-muted">{[p.ref, p.category, p.is_launch && 'Lançamento', p.is_demo && 'Exemplo'].filter(Boolean).join(', ')}</p>
           </div>
           {!p.active && <span className="tag">Inativo</span>}
@@ -237,7 +237,7 @@ function ProductSheet({ e, p, onClose }: { e: Exhibitor; p: Product | null; onCl
   };
   const text = (k: 'name' | 'ref' | 'subcategory' | 'collection' | 'video_url', label: string, max: number, extra: object = {}) => <Field label={label} maxLength={max} value={f[k]} onChange={(ev) => setF({ ...f, [k]: ev.target.value })} {...extra} />;
   const check = (k: 'is_launch' | 'active', label: string) => (
-    <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5 accent-[#c43e00]" checked={f[k]} onChange={(ev) => setF({ ...f, [k]: ev.target.checked })} />{label}</label>
+    <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5 accent-brand-ink" checked={f[k]} onChange={(ev) => setF({ ...f, [k]: ev.target.checked })} />{label}</label>
   );
   return (
     <Sheet open onClose={onClose} title={p ? 'Editar produto' : 'Novo produto'}>
@@ -252,7 +252,7 @@ function ProductSheet({ e, p, onClose }: { e: Exhibitor; p: Product | null; onCl
               </div>
             ))}
             {imgs.length < 8 && (
-              <label className="grid size-20 cursor-pointer place-items-center rounded-xl border border-dashed border-[#c9ced3] bg-surface focus-within:ring-2 focus-within:ring-brand">
+              <label className="grid size-20 cursor-pointer place-items-center rounded-xl border border-dashed border-[#d3ccc0] bg-surface focus-within:ring-2 focus-within:ring-brand">
                 <ImagePlus size={22} className="text-muted" />
                 <input type="file" accept="image/*" multiple className="sr-only" aria-label="Adicionar fotos" onChange={(ev) => add(ev.target.files)} />
               </label>
@@ -282,7 +282,7 @@ function ProductSheet({ e, p, onClose }: { e: Exhibitor; p: Product | null; onCl
 
 const Contact = ({ x }: { x: { buyer_name: string; buyer_company: string; buyer_email: string; buyer_phone: string; buyer_cnpj?: string } }) => (
   <div className="text-sm">
-    <p className="font-bold text-ink-strong [overflow-wrap:anywhere]">{x.buyer_company}</p>
+    <p className="font-semibold text-ink-strong [overflow-wrap:anywhere]">{x.buyer_company}</p>
     <p>{x.buyer_name}{x.buyer_cnpj && `, CNPJ ${maskCnpj(x.buyer_cnpj)}`}</p>
     <p className="flex flex-wrap gap-x-4"><a className="link" href={`mailto:${x.buyer_email}`}>{x.buyer_email}</a>{x.buyer_phone && <a className="link" href={waLink(x.buyer_phone)} target="_blank" rel="noreferrer">{x.buyer_phone}</a>}</p>
   </div>

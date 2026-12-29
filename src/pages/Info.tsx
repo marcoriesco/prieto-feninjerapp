@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
-import { Bell, Bookmark, BusFront, Hammer } from 'lucide-react';
+import * as ToggleGroup from '@radix-ui/react-toggle-group';
+import { BedDouble, Bell, Bookmark, BusFront, Hammer, MapPin } from 'lucide-react';
 import { Photo } from '../components/cards';
-import { Chips, cx, Empty, PageHeader, Pending, Sample, SectionTitle, useTitle } from '../components/ui';
+import { cx, Empty, PageHeader, Pending, Sample, SectionTitle, useTitle } from '../components/ui';
 import { DAYS, FAIR, SOON, Soon } from '../data/fair';
 import { mapPlace, placeName, useFairServices, useProgramme } from '../lib/fair-content';
 import { fmtDate, mediaUrl } from '../lib/format';
@@ -31,6 +32,7 @@ export function useSaved() {
   };
   return { ids, toggle };
 }
+const DAY = 'tap flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-ink data-[state=on]:border-brand-ink data-[state=on]:bg-brand-50 data-[state=on]:text-brand-ink';
 export function Programme() {
   useTitle('Programação');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
@@ -42,20 +44,31 @@ export function Programme() {
     <div className="page">
       <h1 className="h1 mb-3">Programação</h1>
       {q.data?.sample && <Sample>A programação oficial da {FAIR.edition} edição ainda será enviada pela organização.</Sample>}
-      <Chips label="Dia" value={day} onChange={setDay} options={[...DAYS.map((d) => ({ id: d.date, label: d.label })), { id: 'salvos', label: 'Salvos' }]} />
+      <ToggleGroup.Root type="single" value={day} onValueChange={(v) => v && setDay(v)} aria-label="Dia" className="grid grid-cols-5 gap-2 lg:max-w-2xl">
+        {DAYS.map((d) => (
+          <ToggleGroup.Item key={d.date} value={d.date} aria-label={d.label} className={DAY}>
+            <span className="text-[13px]">{d.label.slice(0, 3)}</span>
+            <strong className="text-2xl font-medium leading-none tabular-nums">{d.date.slice(8)}</strong>
+          </ToggleGroup.Item>
+        ))}
+        <ToggleGroup.Item value="salvos" className={DAY}>
+          <span className="text-[13px]">Salvos</span>
+          <Bookmark size={22} strokeWidth={1.7} />
+        </ToggleGroup.Item>
+      </ToggleGroup.Root>
       <Pending q={q} />
-      <ol className="mt-2">
+      <ol className="mt-4 grid gap-3 lg:grid-cols-2 lg:items-start">
         {list.map((e) => {
           const on = saved.ids.includes(e.id);
           return (
-            <li key={e.id} className="flex gap-4 border-b border-line py-4 last:border-0">
+            <li key={e.id} className="card flex gap-4 py-4 pl-4 pr-2">
               <p className="w-12 shrink-0 text-sm tabular-nums">
-                <strong className="block text-ink-strong">{e.start}</strong>
+                <strong className="block text-base font-semibold text-brand-ink">{e.start}</strong>
                 <span className="text-muted">{e.end}</span>
               </p>
               <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {day === 'salvos' && <p className="text-[13px] font-semibold text-muted">{DAYS.find((d) => d.date === e.date)?.label}</p>}
-                <h2 className="font-bold leading-snug text-ink-strong">{e.title}</h2>
+                <h2 className="font-semibold leading-snug text-ink-strong">{e.title}</h2>
                 {e.text && <p className="whitespace-pre-line text-sm">{e.text}</p>}
                 {e.speaker && (
                   <div className="mt-2 flex items-center gap-3">
@@ -70,7 +83,7 @@ export function Programme() {
                   </details>
                 )}
                 {e.sponsor && <p className="mt-1 text-[13px] text-muted">Patrocínio: {e.sponsor}</p>}
-                {mapPlace(e) ? <Link to={`/mapa?local=${e.place}`} className="link min-h-9 text-[13px]">{placeName(e)}</Link> : <p className="mt-1 text-[13px] text-muted">{placeName(e)}</p>}
+                {mapPlace(e) ? <Link to={`/mapa?local=${e.place}`} className="link gap-1 text-[13px]"><MapPin size={15} /> {placeName(e)}</Link> : <p className="mt-1 flex items-center gap-1 text-[13px] text-muted"><MapPin size={15} /> {placeName(e)}</p>}
               </div>
               <button className="icon-btn tap" aria-pressed={on} aria-label={`Salvar ${e.title}`} onClick={() => saved.toggle(e.id)}>
                 <Bookmark size={21} className={on ? 'fill-brand text-brand' : ''} />
@@ -86,20 +99,31 @@ export function Programme() {
 }
 
 /* ------------------------------------------------------------ hospedagem */
+const VISIT = [['/hospedagem', 'Hospedagem', BedDouble], ['/servicos', 'Traslado e serviços', BusFront]] as const;
+const VisitTabs = () => (
+  <nav aria-label="Planeje sua visita" className="mb-5 flex flex-wrap gap-2">
+    {VISIT.map(([to, label, Icon]) => (
+      <NavLink key={to} to={to} replace className={({ isActive }) => cx('chip tap min-h-11', isActive && 'border-brand-ink bg-brand-50 text-brand-ink')}>
+        <Icon size={18} /> {label}
+      </NavLink>
+    ))}
+  </nav>
+);
 export function Hotels() {
   useTitle('Hospedagem');
   const q = useHotels();
   const h = q.data;
   return (
     <>
-      <PageHeader title="Hospedagem" />
+      <PageHeader title="Planeje sua visita" />
       <div className="page">
+        <VisitTabs />
         <Pending q={q} />
         {h === null && <Empty title="Hotéis em atualização" text="A lista de hotéis conveniados será publicada em breve." />}
         {h && (
           <>
             <p className="mb-5">{h.intro}</p>
-            <div className="flex flex-col gap-5">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {h.hotels.map((x, i) => {
                 const agency = h.agencies.find((a) => a.name === x.agency);
                 return (
@@ -113,7 +137,7 @@ export function Hotels() {
                         {([['Individual', x.single], ['Duplo', x.double], ['Triplo', x.triple]] as const).map(([k, v]) => v && (
                           <div key={k}>
                             <dt className="text-[13px] text-muted">{k}</dt>
-                            <dd className="font-bold text-ink-strong">{v}</dd>
+                            <dd className="font-semibold text-ink-strong">{v}</dd>
                           </div>
                         ))}
                       </dl>
@@ -147,18 +171,19 @@ export function Services() {
   const d = q.data;
   return (
     <>
-      <PageHeader title="Traslado e serviços" />
+      <PageHeader title="Planeje sua visita" />
       <div className="page">
+        <VisitTabs />
         {d?.sample && <Sample>Rotas e horários oficiais ainda serão enviados pela organização.</Sample>}
         <h2 className="h2 mb-3">Traslado</h2>
         <Pending q={q} />
         {d && !d.shuttles.length && <p className="text-sm">Rotas e horários serão publicados em breve.</p>}
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-3 lg:grid-cols-2">
           {d?.shuttles.map((s, i) => (
             <div key={i} className="card flex gap-3 p-4">
               <BusFront size={22} className="mt-0.5 shrink-0 text-brand-ink" />
               <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                <p className="font-bold text-ink-strong">{s.from}</p>
+                <p className="font-semibold text-ink-strong">{s.from}</p>
                 <p>Até {s.to}</p>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                   {([['Dias', s.days], ['Ida', s.out], ['Volta', s.back]] as const).map(([k, v]) => v && (
@@ -174,12 +199,12 @@ export function Services() {
           ))}
         </div>
         {!!d?.services.length && <SectionTitle title="Serviços na feira" />}
-        {d?.services.map((s, i) => (
-          <div key={i} className="border-b border-line py-3 last:border-0 [overflow-wrap:anywhere]">
-            <h3 className="font-bold text-ink-strong">{s.name}</h3>
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{d?.services.map((s, i) => (
+          <div key={i} className="card p-4 [overflow-wrap:anywhere]">
+            <h3 className="font-semibold text-ink-strong">{s.name}</h3>
             <p className="whitespace-pre-line text-sm">{s.text}</p>
           </div>
-        ))}
+        ))}</div>
         <SectionTitle title="Local e horário" />
         <p className="text-sm">{FAIR.venue}, {FAIR.halls}<br />{FAIR.address}<br />{FAIR.hours}</p>
         <a href={FAIR.maps} target="_blank" rel="noreferrer" className="btn btn-outline mt-4">Como chegar</a>
@@ -195,11 +220,11 @@ export function News() {
   return (
     <>
       <PageHeader title="Notícias" />
-      <div className="page flex flex-col gap-7">
+      <div className="page grid gap-7 md:grid-cols-2 lg:grid-cols-3">
         <Pending q={q} />
         {q.data?.map((n) => (
           <Link key={n.id} to={`/noticias/${n.id}`} className="tap block">
-            {n.image && <span className="mb-3 block aspect-[16/10] overflow-hidden rounded-2xl"><Photo src={mediaUrl(n.image.src)} alt="" /></span>}
+            {n.image && <span className="mb-3 block aspect-[16/10] overflow-hidden rounded-xl"><Photo src={mediaUrl(n.image.src)} alt="" /></span>}
             <span className="text-[13px] text-muted">{fmtDate(n.date)}</span>
             <h2 className="h2">{n.title}</h2>
           </Link>
@@ -238,10 +263,10 @@ export function NewsPage() {
       {n === null && <div className="page"><Empty title="Notícia não encontrada" /></div>}
       {n && (
         <article>
-          {n.image && <img src={mediaUrl(n.image.src)} alt={n.image.alt} className="aspect-[16/10] w-full object-cover" />}
-          <div className="page">
+          <div className="page page-narrow">
+            {n.image && <img src={mediaUrl(n.image.src)} alt={n.image.alt} className="mb-5 aspect-[16/10] w-full rounded-xl object-cover" />}
             <p className="text-[13px] text-muted">{fmtDate(n.date)}</p>
-            <h1 className="h1 mb-5">{n.title}</h1>
+            <h1 className="mb-5 font-display text-[28px] leading-tight text-ink-strong">{n.title}</h1>
             <div className="rich" dangerouslySetInnerHTML={{ __html: html }} />
           </div>
         </article>
@@ -262,7 +287,7 @@ export function Notices() {
   return (
     <>
       <PageHeader title="Notificações" />
-      <div className="page">
+      <div className="page page-narrow">
         {ready && !real && <Sample>Os comunicados da organização vão aparecer aqui. Os avisos no celular entram na versão final para Android e iOS.</Sample>}
         {ready && (real ? home.notices : SAMPLE_NOTICES).map((n) => {
           const href = safeHref(n.href);
@@ -270,7 +295,7 @@ export function Notices() {
             <div key={n.id} className="row items-start">
               <Bell size={20} className="mt-0.5 shrink-0 text-muted" />
               <div className="min-w-0 [overflow-wrap:anywhere]">
-                <h2 className="font-bold text-ink-strong">{n.title}</h2>
+                <h2 className="font-semibold text-ink-strong">{n.title}</h2>
                 <p className="whitespace-pre-line text-sm">{n.text}</p>
                 {n.at && <p className="text-[13px] text-muted">{fmtDate(n.at)}</p>}
                 {href && (href.startsWith('/') ? <Link to={href} className="link">Abrir</Link> : <a href={href} target="_blank" rel="noreferrer" className="link">Abrir</a>)}

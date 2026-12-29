@@ -1,19 +1,22 @@
 @import 'tailwindcss';
 
-/* ───────────── Tokens (paleta e tipografia do site feninjer.com.br) ───────────── */
+/* ───────────── Tokens: marfim, preto quente, dourado e o laranja FENINJER+ só nas ações ───────────── */
 @theme {
-  --font-sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
 
   --color-brand: #ff5100; /* laranja FENINJER+ */
-  --color-brand-600: #e64900;
-  --color-brand-ink: #c43e00; /* laranja escurecido para texto sobre branco (contraste AA) */
-  --color-brand-50: #fff1ea;
-  --color-brand-100: #ffe1d1;
-  --color-ink: #3a3a3a; /* grafite do site */
-  --color-ink-strong: #1c1c1c;
-  --color-muted: #6d7882;
-  --color-line: #e6e6e6;
-  --color-surface: #f2f2f2;
+  --color-brand-ink: #c43e00; /* laranja escurecido para texto e botões (contraste AA) */
+  --color-brand-50: #fdeee6;
+  --color-page: #faf9f6;
+  --color-ink: #45403a;
+  --color-ink-strong: #211e1a;
+  --color-muted: #6e6860;
+  --color-line: #e8e3da;
+  --color-surface: #f2eee7;
+  --color-gold: #f5ebd8;
+  --color-gold-line: #e9dabd;
+  --color-gold-ink: #6b5232;
 
   --animate-fade-in: fade-in 0.2s ease-out;
   --animate-fade-out: fade-in 0.15s ease-in reverse;
@@ -49,6 +52,9 @@
 }
 @utility pb-nav {
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  @media (min-width: 1024px) {
+    padding-bottom: 32px;
+  }
 }
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -70,17 +76,12 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    background: #fff;
+    background: var(--color-page);
   }
   body {
-    @apply bg-surface font-sans text-[15px] leading-relaxed text-ink antialiased;
+    @apply bg-page font-sans text-[15px] leading-relaxed text-ink antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;
-  }
-  @media (min-width: 520px) {
-    body {
-      background: #e9eaec;
-    }
   }
   button,
   a {
@@ -114,15 +115,16 @@
 
 /* ───────────── Componentes ───────────── */
 @layer components {
-  .app-frame { @apply relative mx-auto min-h-dvh w-full max-w-[480px] bg-white; }
-  .page { @apply px-4 pb-8 pt-4; }
-  .h1 { @apply text-[22px] font-extrabold leading-tight tracking-tight text-ink-strong; }
-  .h2 { @apply text-[17px] font-bold leading-snug text-ink-strong; }
+  .page { @apply mx-auto w-full max-w-3xl px-4 pb-8 pt-5 lg:max-w-6xl lg:px-10 lg:pt-8; }
+  /* leitura e formulários: coluna estreita, alinhada ao título */
+  .page-narrow > * { @apply lg:max-w-2xl; }
+  .h1 { @apply text-2xl font-semibold leading-tight tracking-tight text-ink-strong lg:text-[28px]; }
+  .h2 { @apply text-lg font-semibold tracking-tight leading-snug text-ink-strong; }
   .muted { @apply text-muted; }
-  .link { @apply inline-flex min-h-11 items-center text-sm font-bold text-brand-ink; }
+  .link { @apply inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink; }
   .icon-btn { @apply relative grid size-11 shrink-0 place-items-center rounded-full text-ink; }
 
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold; touch-action: manipulation; transition: transform .12s ease, background-color .15s ease; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-semibold; touch-action: manipulation; transition: transform .12s ease, background-color .15s ease; }
   .btn:active { transform: scale(.98); }
   .btn:disabled { @apply pointer-events-none opacity-50; }
   .btn-primary { @apply bg-brand-ink text-white; }
@@ -135,20 +137,21 @@
   .field { @apply flex flex-col gap-1.5; }
   .field > span { @apply text-[13px] font-semibold text-ink; }
   .field small { @apply text-xs text-muted; }
-  .input { @apply min-h-12 w-full rounded-xl border border-[#c9ced3] bg-white px-3.5 text-ink-strong outline-none; }
+  .input { @apply min-h-12 w-full rounded-lg border border-[#d3ccc0] bg-white px-3.5 text-ink-strong outline-none; }
   .input:focus { @apply border-brand ring-2 ring-brand/25; }
   textarea.input { @apply min-h-24 py-3; }
   .input[aria-invalid='true'] { @apply border-red-600; }
 
-  .chip { @apply inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink; }
-  .chip[data-state='on'] { @apply border-ink-strong bg-ink-strong text-white; }
+  .chip { @apply inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-ink; }
+  .chip[data-state='on'] { @apply border-brand-ink bg-brand-50 text-brand-ink; }
   .tag { @apply inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-ink; }
-  .card { @apply rounded-2xl border border-line bg-white; }
+  .card { @apply rounded-xl border border-line bg-white; }
   .row { @apply flex min-h-14 items-center gap-3 border-b border-line py-2.5; }
   .row:last-child { @apply border-b-0; }
+  .note { @apply rounded-xl border border-gold-line bg-gold text-ink; }
   .rich { @apply text-[15px] leading-relaxed; overflow-wrap: anywhere; }
   .rich p { @apply mb-4; }
-  .rich h2, .rich h3, .rich h4 { @apply mb-2 mt-6 font-bold text-ink-strong; }
+  .rich h2, .rich h3, .rich h4 { @apply mb-2 mt-6 font-semibold text-ink-strong; }
   .rich img, .rich video { @apply my-4 h-auto max-w-full rounded-xl; }
   .rich iframe { @apply my-4 aspect-video h-auto w-full rounded-xl; }
   .rich a { @apply font-semibold text-brand-ink underline; }

@@ -1,7 +1,7 @@
 import { ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarPlus, Globe, Instagram, Mail, MapPin, MessageCircle, Phone, Play, Search } from 'lucide-react';
-import { ExhibitorRow, Mark, ProductGrid } from '../components/cards';
+import { ExhibitorCard, Mark, ProductGrid } from '../components/cards';
 import { Gate } from '../components/Gate';
 import { MeetingSheet } from '../components/MeetingSheet';
 import { Chips, Empty, FavButton, PageHeader, Pending, SectionTitle, useTitle } from '../components/ui';
@@ -24,7 +24,14 @@ export function Exhibitors() {
   useTitle('Expositores');
   const [params, setParams] = useSearchParams();
   const cat = params.get('categoria') ?? 'todas';
-  const [q, setQ] = useState('');
+  // a busca fica no endereço: vem da barra do topo e sobrevive ao voltar
+  const q = params.get('q') ?? '';
+  const set = (k: string, v: string) =>
+    setParams((p) => {
+      if (v) p.set(k, v);
+      else p.delete(k);
+      return p;
+    }, { replace: true });
   const term = norm(useDeferredValue(q).trim());
   const query = useExhibitors();
   const cats = useCategories();
@@ -39,10 +46,10 @@ export function Exhibitors() {
 
   return (
     <div className="page">
-      <h1 className="h1 mb-3">Expositores</h1>
-      <SearchBox value={q} onChange={setQ} placeholder="Buscar empresa ou produto" />
+      <h1 className="h1 mb-4">Expositores</h1>
+      <SearchBox value={q} onChange={(v) => set('q', v)} placeholder="Buscar empresa ou produto" />
       <div className="mt-3">
-        <Chips label="Filtrar por segmento" value={cat} onChange={(v) => setParams(v === 'todas' ? {} : { categoria: v }, { replace: true })} options={[{ id: 'todas', label: 'Todos' }, ...(cats.data ?? []).map((c) => ({ id: c.slug, label: c.name, color: c.color }))]} />
+        <Chips label="Filtrar por segmento" value={cat} onChange={(v) => set('categoria', v === 'todas' ? '' : v)} options={[{ id: 'todas', label: 'Todos' }, ...(cats.data ?? []).map((c) => ({ id: c.slug, label: c.name, color: c.color }))]} />
       </div>
       <Pending q={query} />
       {query.data && (
@@ -56,12 +63,14 @@ export function Exhibitors() {
             </Link>
           )}
           {/* destaque comercial primeiro; o restante em ordem alfabética */}
-          {[...top, ...list.filter((e) => !e.plan.highlight)].map((e) => (
-            <ExhibitorRow key={e.id} e={e} />
-          ))}
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {[...top, ...list.filter((e) => !e.plan.highlight)].map((e) => (
+              <ExhibitorCard key={e.id} e={e} />
+            ))}
+          </div>
           {!list.length && (
             <Empty title="Nenhuma empresa encontrada" text="Confira o nome ou mude o segmento.">
-              <button className="btn btn-outline btn-sm" onClick={() => (setQ(''), setParams({}, { replace: true }))}>Limpar busca</button>
+              <button className="btn btn-outline btn-sm" onClick={() => setParams({}, { replace: true })}>Limpar busca</button>
             </Empty>
           )}
         </>
@@ -121,7 +130,7 @@ export function ExhibitorPage() {
   return (
     <>
       <PageHeader title={e.name} back="/expositores" />
-      {p?.cover_url && <img src={p.cover_url} alt="" className="aspect-[16/7] w-full object-cover" />}
+      {p?.cover_url && <img src={p.cover_url} alt="" className="mx-auto aspect-[16/7] max-h-80 w-full object-cover lg:max-w-6xl" />}
       <div className="page">
         <div className="flex items-start gap-3">
           <Mark e={e} size={64} />
@@ -134,7 +143,7 @@ export function ExhibitorPage() {
 
         <Row icon={<MapPin size={17} />}>
           {e.stand ? (
-            <Link to={`/mapa?estande=${e.stand}`} className="font-bold text-brand-ink">Estande {e.stand}, ver no mapa</Link>
+            <Link to={`/mapa?estande=${e.stand}`} className="font-semibold text-brand-ink">Estande {e.stand}, ver no mapa</Link>
           ) : (
             'Estande a definir'
           )}
@@ -143,13 +152,13 @@ export function ExhibitorPage() {
         <Contacts e={e} />
         {p?.description ? <p className="mt-5 whitespace-pre-line [overflow-wrap:anywhere]">{p.description}</p> : <p className="mt-5 text-sm text-muted">Esta empresa ainda não preencheu a apresentação.</p>}
         {e.plan.video && p?.video_url && (
-          <a href={p.video_url} target="_blank" rel="noreferrer" className="btn btn-outline mt-4 w-full">
+          <a href={p.video_url} target="_blank" rel="noreferrer" className="btn btn-outline mt-4 w-full lg:w-auto">
             <Play size={18} /> Assistir ao vídeo da empresa
           </a>
         )}
 
         {e.plan.meetings && approved && (
-          <button className="btn btn-dark mt-5 w-full" onClick={() => setMeeting(true)}>
+          <button className="btn btn-dark mt-5 w-full lg:w-auto" onClick={() => setMeeting(true)}>
             <CalendarPlus size={18} /> Agendar reunião
           </button>
         )}

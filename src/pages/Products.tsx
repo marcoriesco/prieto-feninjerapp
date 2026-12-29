@@ -88,8 +88,9 @@ function Detail() {
   const facts = [['Referência', p.ref], ['Categoria', [p.category, p.subcategory].filter(Boolean).join(', ')], ['Coleção', p.collection], ['Características', p.specs]].filter(([, v]) => v);
 
   return (
-    <div>
-      <div className="relative aspect-square bg-surface">
+    <div className="mx-auto max-w-3xl lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:px-10 lg:pt-4">
+      <div>
+      <div className="relative aspect-square overflow-hidden bg-surface lg:rounded-xl">
         <Photo src={p.urls[img] ?? p.urls[0]} alt={p.name} />
         <FavButton on={fav.has(p.id)} onClick={() => fav.toggle(p.id)} name={p.name} className="absolute right-3 top-3 bg-white" />
       </div>
@@ -102,7 +103,8 @@ function Detail() {
           ))}
         </div>
       )}
-      <div className="page">
+      </div>
+      <div className="page lg:py-0 lg:pr-0">
         <div className="mb-2 flex gap-1.5">
           {p.is_launch && <span className="tag bg-ink-strong text-white">Lançamento</span>}
           {p.is_demo && <span className="tag">Exemplo</span>}
@@ -156,7 +158,7 @@ function ListsSheet({ productId, onClose }: { productId: number; onClose: () => 
         const on = l.items.some((i) => i.product_id === productId);
         return (
           <label key={l.id} className="row">
-            <input type="checkbox" className="size-5 accent-[#c43e00]" checked={on} disabled={busy} onChange={() => run(() => (on ? db.from('buyer_list_products').delete().eq('list_id', l.id).eq('product_id', productId) : db.from('buyer_list_products').insert({ list_id: l.id, product_id: productId })))} />
+            <input type="checkbox" className="size-5 accent-brand-ink" checked={on} disabled={busy} onChange={() => run(() => (on ? db.from('buyer_list_products').delete().eq('list_id', l.id).eq('product_id', productId) : db.from('buyer_list_products').insert({ list_id: l.id, product_id: productId })))} />
             <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{l.name}</span>
             <span className="text-[13px] text-muted">{l.items.length}</span>
           </label>

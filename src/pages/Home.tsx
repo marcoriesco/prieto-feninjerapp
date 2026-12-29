@@ -1,9 +1,9 @@
-import { Fragment, ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AtSign, BedDouble, Bookmark, BusFront, CalendarDays, ChevronRight, Gem, IdCard, Mail, Map, MapPin, MessageCircle, Phone, Shuffle, Sparkles, Store } from 'lucide-react';
-import { ExhibitorRow, Mark, Photo, ProductCard } from '../components/cards';
+import { ExhibitorCard, Photo, ProductCard } from '../components/cards';
 import { Gate } from '../components/Gate';
-import { Pending, SectionTitle, Status, useTitle } from '../components/ui';
+import { cx, Pending, SectionTitle, Status, useTitle } from '../components/ui';
 import { DAYS, FAIR } from '../data/fair';
 import { useAuth } from '../lib/auth';
 import { endsAt, placeName, useFairServices, useProgramme } from '../lib/fair-content';
@@ -31,7 +31,10 @@ function countdown() {
   const d = Math.ceil((FAIR.start.getTime() - now) / 86_400_000);
   return d === 1 ? 'Falta 1 dia' : `Faltam ${d} dias`;
 }
-const Scroller = ({ children }: { children: ReactNode }) => <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">{children}</div>;
+/** Desliza no celular; no computador vira grade. */
+const Scroller = ({ children, cols }: { children: ReactNode; cols?: string }) => <div className={cx('no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4', cols && `lg:mx-0 lg:grid lg:gap-4 lg:overflow-visible lg:px-0 ${cols}`)}>{children}</div>;
+/** No computador, estas seções ficam lado a lado; as demais ocupam a largura toda. */
+const HALF: ModuleId[] = ['comunicados', 'credencial', 'programacao', 'traslado', 'ouro', 'sobre'];
 const SampleTag = () => <span className="tag">Exemplo</span>;
 
 export function Home() {
@@ -57,20 +60,22 @@ export function Home() {
   };
   return (
     <>
-      <Hero name={buyer?.name.split(' ')[0] ?? company?.name} h={home} />
       <div className="page">
-        <nav aria-label="Acessos rápidos" className="grid grid-cols-4 gap-y-4 pt-2">
+        <Hero name={buyer?.name.split(' ')[0] ?? company?.name} h={home} loaded={loaded} />
+        <nav aria-label="Acessos rápidos" className="mt-6 grid grid-cols-4 gap-y-4 lg:grid-cols-8">
           {QUICK.map(({ to, label, icon: Icon }) => (
-            <Link key={label} to={to} className="tap flex flex-col items-center gap-1.5 text-center text-xs font-semibold text-ink-strong">
-              <span className="grid size-14 place-items-center rounded-2xl bg-surface">
-                <Icon size={23} strokeWidth={1.8} />
+            <Link key={label} to={to} className="tap flex flex-col items-center gap-2 text-center text-[13px] font-medium text-ink-strong">
+              <span className="card grid size-14 place-items-center">
+                <Icon size={23} strokeWidth={1.6} />
               </span>
               {label}
             </Link>
           ))}
         </nav>
         {/* espera a organização definida no painel para as seções não trocarem de lugar na tela */}
-        {loaded && visibleModules(home).map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}
+        <div className="lg:grid lg:grid-flow-row-dense lg:grid-cols-2 lg:items-start lg:gap-x-8">
+          {loaded && visibleModules(home).map((id) => <div key={id} className={cx('min-w-0 empty:hidden', !HALF.includes(id) && 'lg:col-span-2')}>{blocks[id]}</div>)}
+        </div>
       </div>
     </>
   );
@@ -84,41 +89,43 @@ function Go({ href, className, children, label }: { href: string; className?: st
   return <a href={h} target="_blank" rel="noreferrer" className={className} aria-label={label}>{children}</a>;
 }
 
-function Hero({ name, h }: { name?: string; h: HomeConfig }) {
+function Hero({ name, h, loaded }: { name?: string; h: HomeConfig; loaded: boolean }) {
   const { ready, user } = useAuth();
+  const { image, text, button, href } = h.hero;
   return (
-    <section className="bg-ink-strong text-white">
-      {h.hero.image && (
-        <Go href={h.hero.href} className="block aspect-[16/9] overflow-hidden" label={h.hero.image.alt || h.hero.button || 'Destaque da feira'}>
-          <img src={mediaUrl(h.hero.image.src)} alt={h.hero.image.alt ?? ''} className="size-full object-cover" />
-        </Go>
-      )}
-      <div className="px-4 pb-6 pt-6">
-      {name && <p className="mb-1 text-[15px] font-semibold text-white/85 [overflow-wrap:anywhere]">Olá, {name}</p>}
-      <div className="flex items-end justify-between gap-3">
-        <h1 className="text-[30px] font-extrabold leading-[1.08] tracking-tight">
-          {FAIR.edition} FENINJER<span className="text-brand">+</span>
-        </h1>
-        <strong className="shrink-0 pb-0.5 text-[15px]">{countdown()}</strong>
-      </div>
-      <p className="mt-2 text-sm text-white/85">
-        {FAIR.dates}
-        <br />
-        Seg a qua, 10h às 20h. Qui, 10h às 18h.
-        <br />
-        {FAIR.venue}, {FAIR.halls}, São Paulo
-      </p>
-      <a href={FAIR.maps} target="_blank" rel="noreferrer" className="tap mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold underline underline-offset-4">
-        <MapPin size={17} /> Como chegar
-      </a>
-      {h.hero.text && <p className="mt-2 font-semibold [overflow-wrap:anywhere]">{h.hero.text}</p>}
-      {h.hero.button && safeHref(h.hero.href) && <Go href={h.hero.href} className="btn mt-3 bg-white text-ink-strong">{h.hero.button}</Go>}
-      {ready && !user && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link to="/entrar" className="btn btn-primary">Entrar</Link>
-          <Link to="/cadastro" className="btn border border-white/40 text-white">Cadastrar minha loja</Link>
+    <section className="relative isolate overflow-hidden rounded-xl bg-ink-strong text-white">
+      {loaded && <img src={image ? mediaUrl(image.src) : '/feira.webp'} alt={image?.alt ?? ''} className={cx('absolute inset-0 -z-20 size-full object-cover', !image && 'object-[4%_50%] lg:object-[50%_88%]')} />}
+      {/* escurece o suficiente para o texto ler bem sobre qualquer foto enviada pelo painel */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/60 to-black/35 lg:bg-gradient-to-r lg:via-black/65 lg:to-black/25" />
+      <div className="flex min-h-[420px] flex-col justify-end p-5 lg:min-h-[400px] lg:p-10">
+        <div className="mb-auto flex items-center justify-between gap-3">
+          <h1 className="text-lg font-semibold tracking-tight">
+            {FAIR.edition} FENINJER<span className="text-brand">+</span>
+          </h1>
+          <strong className="rounded-lg bg-black/45 px-3 py-1.5 text-sm font-semibold">{countdown()}</strong>
         </div>
-      )}
+        {name && <p className="mt-8 font-medium [overflow-wrap:anywhere]">Olá, {name}</p>}
+        <p className="mt-1 max-w-[22ch] whitespace-pre-line text-balance font-display text-[31px] leading-[1.15] [overflow-wrap:anywhere] lg:text-5xl">{text || 'Grandes encontros.\nNovas possibilidades.'}</p>
+        <dl className="mt-4 space-y-1.5 text-sm lg:text-[15px]">
+          <div className="flex gap-2.5">
+            <dt><CalendarDays size={18} aria-label="Data" /></dt>
+            <dd>{FAIR.dates}<br />Seg a qua, 10h às 20h. Qui, 10h às 18h.</dd>
+          </div>
+          <div className="flex gap-2.5">
+            <dt><MapPin size={18} aria-label="Local" /></dt>
+            <dd>{FAIR.venue}, {FAIR.halls}, São Paulo</dd>
+          </div>
+        </dl>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {button && safeHref(href) && <Go href={href} className="btn bg-white text-ink-strong">{button}</Go>}
+          {ready && !user && (
+            <>
+              <Link to="/entrar" className="btn btn-primary">Entrar</Link>
+              <Link to="/cadastro" className="btn border border-white/50 px-4 text-white">Cadastrar minha loja</Link>
+            </>
+          )}
+          <a href={FAIR.maps} target="_blank" rel="noreferrer" className={cx('btn text-white', ready && !user ? 'px-1 underline underline-offset-4' : 'border border-white/50')}>Como chegar</a>
+        </div>
       </div>
     </section>
   );
@@ -132,7 +139,7 @@ function Tiles({ items }: { items: { to: string; label: string; value?: number; 
         <Link key={i.label} to={i.to} className="card tap min-w-0 p-3">
           <strong className="block text-2xl leading-tight tabular-nums text-ink-strong">{i.value ?? '…'}</strong>
           <span className="block text-[13px] leading-snug">{i.label}</span>
-          {i.note && <span className="mt-1 block text-xs font-bold text-brand-ink">{i.note}</span>}
+          {i.note && <span className="mt-1 block text-xs font-semibold text-brand-ink">{i.note}</span>}
         </Link>
       ))}
     </div>
@@ -200,21 +207,21 @@ function Credential({ name, company, status, logged }: { name?: string; company?
   return (
     <section>
       <SectionTitle title="Credencial" />
-      <Link to="/em-construcao/cracha" className="card tap block overflow-hidden">
-        <span className="flex items-center justify-between gap-3 bg-ink-strong px-4 py-2.5 text-[13px] font-bold text-white">
+      <Link to="/em-construcao/cracha" className="note tap block overflow-hidden">
+        <span className="flex items-center justify-between gap-3 border-b border-gold-line px-4 py-3 text-sm font-semibold text-gold-ink">
           {FAIR.edition} FENINJER+
-          <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs">Em construção</span>
+          <span className="rounded-md bg-white/70 px-2 py-0.5 text-xs">Em construção</span>
         </span>
         <span className="flex items-center gap-4 p-4">
           <span className="min-w-0 flex-1">
-            <strong className="block text-lg leading-snug text-ink-strong [overflow-wrap:anywhere]">{name ?? 'Seu crachá digital'}</strong>
+            <strong className="block font-display text-xl font-normal leading-snug text-ink-strong [overflow-wrap:anywhere]">{name ?? 'Seu crachá digital'}</strong>
             {company && <span className="block text-sm [overflow-wrap:anywhere]">{company}</span>}
-            <span className="mt-1 block text-[13px] text-muted">
+            <span className="mt-1 block text-[13px] text-gold-ink">
               {!logged ? 'Entre para ver seus dados.' : 'O QR Code de acesso à feira vai aparecer aqui.'}
             </span>
             {status && <span className="mt-2 flex items-center gap-2 text-[13px]">Cadastro <Status s={status} /></span>}
           </span>
-          <span className="grid size-16 shrink-0 place-items-center rounded-xl border border-dashed border-[#c9ced3] text-muted">
+          <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-white/70 text-gold-ink">
             <IdCard size={28} strokeWidth={1.6} />
           </span>
         </span>
@@ -237,17 +244,17 @@ function ProgrammeSummary() {
       <SectionTitle title="Programação" to="/programacao" label="Ver completa" />
       <Pending q={q} />
       {q.data && !events.length && <p className="text-sm">A programação será publicada em breve.</p>}
-      {!!same.length && <p className="-mt-2 mb-1 flex items-center gap-2 text-sm">{DAYS.find((d) => d.date === same[0].date)?.label} de fevereiro {q.data?.sample && <SampleTag />}</p>}
+      {!!same.length && <div className="card px-4 py-1.5"><p className="flex border-b border-line py-2.5 font-semibold text-ink-strong items-center gap-2 text-sm">{DAYS.find((d) => d.date === same[0].date)?.label} de fevereiro {q.data?.sample && <SampleTag />}</p>
       {same.map((e) => (
         <Link key={e.id} to="/programacao" className="row">
-          <strong className="w-12 shrink-0 text-sm tabular-nums text-ink-strong">{e.start}</strong>
+          <strong className="w-12 shrink-0 text-[15px] font-semibold tabular-nums text-brand-ink">{e.start}</strong>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-            <span className="block font-bold leading-snug text-ink-strong">{e.title}</span>
+            <span className="block font-semibold leading-snug text-ink-strong">{e.title}</span>
             <span className="text-[13px] text-muted">{[placeName(e), e.speaker].filter(Boolean).join(', ')}</span>
           </span>
           {saved.ids.includes(e.id) && <Bookmark size={18} className="shrink-0 fill-brand text-brand" aria-label="Salvo" />}
         </Link>
-      ))}
+      ))}</div>}
     </section>
   );
 }
@@ -257,14 +264,14 @@ function Launches() {
   const q = useProducts();
   const top = useTopIds();
   // empresas com destaque comercial aparecem primeiro
-  const list = (q.data ?? []).filter((p) => p.is_launch).sort((a, b) => Number(top.has(b.exhibitor_id)) - Number(top.has(a.exhibitor_id))).slice(0, 8);
+  const list = (q.data ?? []).filter((p) => p.is_launch).sort((a, b) => Number(top.has(b.exhibitor_id)) - Number(top.has(a.exhibitor_id))).slice(0, 6);
   if (approved && q.data && !list.length) return null;
   return (
     <section>
       <SectionTitle title="Lançamentos" to={approved ? '/produtos?lancamentos=1' : undefined} />
       <Gate>
         <Pending q={q} />
-        <Scroller>{list.map((p) => <div key={p.id} className="w-40 shrink-0"><ProductCard p={p} /></div>)}</Scroller>
+        <Scroller cols="lg:grid-cols-6">{list.map((p) => <div key={p.id} className="w-40 shrink-0 lg:w-auto"><ProductCard p={p} /></div>)}</Scroller>
       </Gate>
     </section>
   );
@@ -282,20 +289,20 @@ const pick = (list: Exhibitor[], n: number) => {
   }
   return a.slice(0, n);
 };
-/** Cinco empresas sorteadas a cada visita, para todas terem espaço na home. */
+/** Seis empresas sorteadas a cada visita, para todas terem espaço na home. */
 function RandomExhibitors() {
   const q = useExhibitors();
   const [round, setRound] = useState(0);
   const ids = q.data?.map((e) => e.id).join();
   // só sorteia de novo quando a lista de empresas muda ou a pessoa pede
-  const list = useMemo(() => pick(q.data ?? [], 5), [ids, round]);
+  const list = useMemo(() => pick(q.data ?? [], 6), [ids, round]);
   return (
     <section>
       <SectionTitle title="Conheça os expositores" to="/expositores" label={q.data ? `Ver os ${q.data.length}` : 'Ver todos'} />
       <Pending q={q} />
-      {list.map((e) => <ExhibitorRow key={e.id} e={e} />)}
+      <Scroller cols="lg:grid-cols-6">{list.map((e) => <div key={e.id} className="w-40 shrink-0 lg:w-auto"><ExhibitorCard e={e} /></div>)}</Scroller>
       {!!list.length && (
-        <button className="btn btn-outline btn-sm mt-3 w-full" onClick={() => setRound((r) => r + 1)}>
+        <button className="btn btn-outline btn-sm mt-4 w-full lg:w-auto" onClick={() => setRound((r) => r + 1)}>
           <Shuffle size={17} /> Mostrar outros
         </button>
       )}
@@ -313,15 +320,8 @@ function Highlights() {
   return (
     <section>
       <SectionTitle title="Em destaque" />
-      <Scroller>
-        {top.map((e) => (
-          <Link key={e.id} to={`/expositores/${e.id}`} className="card tap flex w-36 shrink-0 flex-col gap-3 p-4">
-            <Mark e={e} size={52} />
-            <span className="line-clamp-2 text-sm font-bold leading-snug text-ink-strong">{e.name}</span>
-          </Link>
-        ))}
-      </Scroller>
-      {!!featured.length && <div className="mt-4"><Scroller>{featured.map((p) => <div key={p.id} className="w-40 shrink-0"><ProductCard p={p} /></div>)}</Scroller></div>}
+      <Scroller cols="lg:grid-cols-4">{top.map((e) => <div key={e.id} className="w-40 shrink-0 lg:w-auto"><ExhibitorCard e={e} /></div>)}</Scroller>
+      {!!featured.length && <div className="mt-4"><Scroller cols="lg:grid-cols-6">{featured.map((p) => <div key={p.id} className="w-40 shrink-0 lg:w-auto"><ProductCard p={p} /></div>)}</Scroller></div>}
     </section>
   );
 }
@@ -358,9 +358,9 @@ function HotelsSummary() {
   return (
     <section>
       <SectionTitle title="Hospedagem" to="/hospedagem" label={`Ver os ${data.hotels.length}`} />
-      <Scroller>
+      <Scroller cols="lg:grid-cols-3">
         {data.hotels.map((h, i) => (
-          <Link key={i} to="/hospedagem" className="card tap w-60 shrink-0 overflow-hidden">
+          <Link key={i} to="/hospedagem" className="card tap w-60 shrink-0 overflow-hidden lg:w-auto">
             <span className="block aspect-[16/9]"><Photo src={mediaUrl(h.image?.src)} alt="" /></span>
             <span className="block p-3">
               <strong className="line-clamp-2 leading-snug text-ink-strong">{h.name.replace(/\n/g, ' ')}</strong>
@@ -397,13 +397,13 @@ function NoticesSummary({ h }: { h: HomeConfig }) {
 function Gold({ h: { gold } }: { h: HomeConfig }) {
   const real = !!gold.value;
   return (
-    <section className="mt-8 flex items-center justify-between gap-4 rounded-2xl bg-surface p-4">
+    <section className="note mt-8 flex items-center justify-between gap-4 p-5">
       <div className="min-w-0">
         <h2 className="h2">Cotação do ouro</h2>
         <p className="text-[13px]">{real ? <>Fonte: {gold.source}<br />Atualizada em {fmtDateTime(gold.at)}</> : 'Fonte oficial e horário da atualização a definir.'}</p>
       </div>
       <p className="shrink-0 text-right">
-        <strong className="block text-lg tabular-nums text-ink-strong">{real ? gold.value : 'R$ 000,00'}</strong>
+        <strong className="block font-display text-2xl font-normal lining-nums text-ink-strong">{real ? gold.value : 'R$ 000,00'}</strong>
         <span className="text-xs">{real ? gold.unit : 'por grama, exemplo'}</span>
       </p>
     </section>
@@ -413,7 +413,7 @@ function Banners({ h }: { h: HomeConfig }) {
   const list = activeBanners(h);
   if (!list.length)
     return (
-      <aside aria-label="Espaço publicitário" className="mt-8 grid min-h-24 place-items-center rounded-2xl border border-dashed border-[#c9ced3] p-4 text-center text-sm text-muted">
+      <aside aria-label="Espaço publicitário" className="mt-8 grid min-h-24 place-items-center rounded-xl border border-dashed border-[#d3ccc0] p-4 text-center text-sm text-muted">
         Espaço para banner de patrocinador
       </aside>
     );
@@ -422,7 +422,7 @@ function Banners({ h }: { h: HomeConfig }) {
       <p className="mb-1.5 text-xs text-muted">Publicidade</p>
       <Scroller>
         {list.map((b, i) => (
-          <Go key={i} href={b.href} className={`tap block shrink-0 overflow-hidden rounded-2xl ${list.length > 1 ? 'w-[88%]' : 'w-full'}`} label={b.advertiser}>
+          <Go key={i} href={b.href} className={`tap block shrink-0 overflow-hidden rounded-xl ${list.length > 1 ? 'w-[88%]' : 'w-full'}`} label={b.advertiser}>
             <img src={mediaUrl(b.image!.src)} alt={b.image!.alt || b.advertiser} loading="lazy" className="aspect-[3/1] w-full object-cover" />
           </Go>
         ))}
@@ -452,7 +452,7 @@ function Contacts({ h: { contacts: c } }: { h: HomeConfig }) {
   return (
     <section>
       <SectionTitle title="Fale com a organização" />
-      {list.map(({ href, icon: Icon, label, text }) => (
+      <div className="card px-4 lg:grid lg:grid-cols-3 lg:gap-x-8">{list.map(({ href, icon: Icon, label, text }) => (
         <a key={label} href={href} {...(href.startsWith('http') && { target: '_blank', rel: 'noreferrer' })} className="row">
           <Icon size={21} className="shrink-0 text-muted" />
           <span className="min-w-0 flex-1 text-sm">
@@ -460,7 +460,7 @@ function Contacts({ h: { contacts: c } }: { h: HomeConfig }) {
             <span className="[overflow-wrap:anywhere]">{text}</span>
           </span>
         </a>
-      ))}
+      ))}</div>
     </section>
   );
 }
@@ -470,12 +470,12 @@ function Headlines() {
   return (
     <section>
       <SectionTitle title="Notícias" to="/noticias" label="Ver todas" />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:gap-6">
         {data.slice(0, 3).map((n) => (
           <Link key={n.id} to={`/noticias/${n.id}`} className="tap flex items-center gap-3">
             <span className="size-24 shrink-0 overflow-hidden rounded-xl"><Photo src={mediaUrl(n.image?.src)} alt="" /></span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-3 font-bold leading-snug text-ink-strong">{n.title}</span>
+              <span className="line-clamp-3 font-semibold leading-snug text-ink-strong">{n.title}</span>
               <span className="mt-1 block text-[13px] text-muted">{fmtDate(n.date)}</span>
             </span>
             <ChevronRight size={18} className="shrink-0 text-muted" />

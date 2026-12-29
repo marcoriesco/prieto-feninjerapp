@@ -58,7 +58,7 @@ export function MapPage() {
     }
   };
   return (
-    <div className="page">
+    <div className="page page-narrow">
       <h1 className="h1 mb-3">Mapa da feira</h1>
       <Sample>Planta e estandes ilustrativos, até recebermos a planta oficial.</Sample>
       <SearchBox value={q} onChange={setQ} placeholder="Buscar expositor no mapa" />
@@ -80,13 +80,13 @@ export function MapPage() {
           {!found.length && <p className="py-4 text-sm">Nenhum expositor com esse nome.</p>}
         </div>
       )}
-      <div className="relative mt-4 overflow-hidden rounded-2xl border border-line">
+      <div className="relative mt-4 overflow-hidden rounded-xl border border-line">
         <div ref={box} className="max-h-[64dvh] overflow-auto overscroll-contain bg-surface">
           <svg viewBox="0 0 340 610" style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} className="block" role="group" aria-label="Planta da feira">
             {[{ y: 16, t: 'HALL D' }, { y: 316, t: 'HALL E' }].map((h) => (
               <g key={h.t}>
-                <rect x="12" y={h.y} width="316" height="240" rx="8" fill="#fff" stroke="#d5d8db" />
-                <text x="22" y={h.y + 20} fontSize="11" fontWeight="800" fill="#3a3a3a">{h.t}</text>
+                <rect x="12" y={h.y} width="316" height="240" rx="8" fill="#fff" stroke="#e0d9cd" />
+                <text x="22" y={h.y + 20} fontSize="11" fontWeight="800" fill="#45403a">{h.t}</text>
               </g>
             ))}
             {AREAS.map((a) => {
@@ -94,9 +94,9 @@ export function MapPage() {
               const open = () => pick({ local: a.id });
               return (
                 <g key={a.id} role="button" tabIndex={0} aria-label={PLACES[a.id].name} onClick={open} onKeyDown={key(open)} className="cursor-pointer">
-                  <rect x={a.x} y={a.y} width={a.w} height={a.h} rx="6" fill={on ? '#1c1c1c' : '#e3e6e9'} />
+                  <rect x={a.x} y={a.y} width={a.w} height={a.h} rx="6" fill={on ? '#211e1a' : '#ece5d9'} />
                   {a.label.map((t, i) => (
-                    <text key={t} x={a.x + a.w / 2} y={a.y + a.h / 2 + (i - (a.label.length - 1) / 2) * 13 + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={on ? '#fff' : '#3a3a3a'}>{t}</text>
+                    <text key={t} x={a.x + a.w / 2} y={a.y + a.h / 2 + (i - (a.label.length - 1) / 2) * 13 + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={on ? '#fff' : '#45403a'}>{t}</text>
                   ))}
                 </g>
               );
@@ -105,12 +105,12 @@ export function MapPage() {
               const e = byStand.get(s.id);
               const on = s.id === stand;
               const open = () => pick({ estande: s.id });
-              const fill = on ? '#c43e00' : e?.plan.highlight ? '#ffd2bb' : '#fff';
+              const fill = on ? '#c43e00' : e?.plan.highlight ? '#f5dfb8' : '#fff';
               return (
                 <g key={s.id} {...(e ? { role: 'button', tabIndex: 0, 'aria-label': `${e.name}, estande ${s.id}`, onClick: open, onKeyDown: key(open), className: 'cursor-pointer' } : { 'aria-hidden': true })}>
-                  <rect x={s.x} y={s.y} width="44" height="34" rx="4" fill={e ? fill : '#f4f5f6'} stroke={e ? (on ? '#c43e00' : '#3a3a3a') : '#dfe2e5'} strokeWidth={e ? 1.2 : 1} />
-                  <text x={s.x + 22} y={s.y + (e ? 15 : 20)} textAnchor="middle" fontSize="8" fill={on ? '#fff' : e ? '#1c1c1c' : '#6d7882'}>{s.id}</text>
-                  {e && <text x={s.x + 22} y={s.y + 27} textAnchor="middle" fontSize="10" fontWeight="800" fill={on ? '#fff' : '#1c1c1c'}>{initials(e.name)}</text>}
+                  <rect x={s.x} y={s.y} width="44" height="34" rx="4" fill={e ? fill : '#f7f5f1'} stroke={e ? (on ? '#c43e00' : '#45403a') : '#e8e3da'} strokeWidth={e ? 1.2 : 1} />
+                  <text x={s.x + 22} y={s.y + (e ? 15 : 20)} textAnchor="middle" fontSize="8" fill={on ? '#fff' : e ? '#211e1a' : '#6e6860'}>{s.id}</text>
+                  {e && <text x={s.x + 22} y={s.y + 27} textAnchor="middle" fontSize="10" fontWeight="800" fill={on ? '#fff' : '#211e1a'}>{initials(e.name)}</text>}
                 </g>
               );
             })}

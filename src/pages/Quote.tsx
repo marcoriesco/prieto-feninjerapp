@@ -12,7 +12,7 @@ export function QuotePage() {
   return (
     <>
       <PageHeader title="Orçamento" right={<Link to="/minha-area/orcamentos" className="link px-3">Enviados</Link>} />
-      <div className="page">
+      <div className="page page-narrow">
         <Gate>
           <Groups />
         </Gate>

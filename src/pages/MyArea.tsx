@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarDays, ChevronRight, ClipboardList, Heart, IdCard, Languages, LogOut, MessageSquareText, Radio, Store, User } from 'lucide-react';
-import { ExhibitorRow, ProductGrid } from '../components/cards';
+import { ExhibitorCard, ProductGrid } from '../components/cards';
 import { Gate } from '../components/Gate';
 import { Chips, Empty, Loading, PageHeader, Pending, SectionTitle, Status, useTitle } from '../components/ui';
 import { useApp } from '../lib/app';
@@ -44,7 +44,7 @@ export function MyArea() {
   const { ready, user, buyer, member, signOut } = useAuth();
   if (!ready) return <Loading />;
   return (
-    <div className="page">
+    <div className="page page-narrow">
       <h1 className="h1">{buyer ? buyer.name : 'Minha área'}</h1>
       {buyer && (
         <div className="mb-4 mt-1 flex flex-wrap items-center gap-2">
@@ -81,7 +81,7 @@ export function MyData() {
   return (
     <>
       <PageHeader title="Meus dados" back="/minha-area" />
-      <div className="page">
+      <div className="page page-narrow">
         {ready ? <BuyerForm key={user?.id} /> : <Loading />}
         <Link to="/nova-senha" className="link mt-3">Mudar senha</Link>
       </div>
@@ -103,7 +103,7 @@ export function Favorites() {
           {tab === 'empresas' && (
             <>
               <Pending q={ex} />
-              {ex.data?.filter((e) => favE.has(e.id)).map((e) => <ExhibitorRow key={e.id} e={e} />)}
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{ex.data?.filter((e) => favE.has(e.id)).map((e) => <ExhibitorCard key={e.id} e={e} />)}</div>
               {ex.data && !favE.loading && !favE.ids.length && <Empty title="Nenhuma empresa favorita" text="Toque no coração no perfil de um expositor."><Link className="btn btn-dark btn-sm" to="/expositores">Ver expositores</Link></Empty>}
             </>
           )}
@@ -129,7 +129,7 @@ function Lists() {
     <>
       {q.data.map((l) => (
         <Link key={l.id} to={`/minha-area/listas/${l.id}`} className="row tap">
-          <span className="min-w-0 flex-1 font-bold text-ink-strong [overflow-wrap:anywhere]">{l.name}</span>
+          <span className="min-w-0 flex-1 font-semibold text-ink-strong [overflow-wrap:anywhere]">{l.name}</span>
           <span className="text-sm text-muted">{l.items.length} {l.items.length === 1 ? 'produto' : 'produtos'}</span>
           <ChevronRight size={18} className="text-muted" />
         </Link>
@@ -183,7 +183,7 @@ export function MyQuotes() {
   return (
     <>
       <PageHeader title="Orçamentos enviados" back="/minha-area" />
-      <div className="page flex flex-col gap-4">
+      <div className="page page-narrow flex flex-col gap-4">
         <Pending q={q} />
         {q.data?.map((o) => (
           <article key={o.id} className="card p-4">
@@ -225,7 +225,7 @@ export function MyMeetings() {
   return (
     <>
       <PageHeader title="Reuniões" back="/minha-area" />
-      <div className="page flex flex-col gap-4">
+      <div className="page page-narrow flex flex-col gap-4">
         <Pending q={q} />
         {q.data?.map((m) => (
           <article key={m.id} className="card p-4">

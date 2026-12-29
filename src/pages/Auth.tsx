@@ -38,7 +38,7 @@ export function Login() {
   return (
     <>
       <PageHeader title="Entrar" right={<span />} />
-      <form onSubmit={submit} className="page flex flex-col gap-4">
+      <form onSubmit={submit} className="page page-narrow flex flex-col gap-4">
         <h1 className="h1">Entre na sua conta</h1>
         <Field label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field label="Senha" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -104,7 +104,7 @@ export function Register() {
     return (
       <>
         <PageHeader title="Cadastro" right={<span />} />
-        <div className="page">
+        <div className="page page-narrow">
           <h1 className="h1">Confirme seu e-mail</h1>
           <p className="mt-2">Se {email.trim()} ainda não tinha cadastro, enviamos um link para confirmar. Depois, entre com sua senha para a organização analisar sua empresa.</p>
           <Link to="/entrar" className="btn btn-primary mt-5">Entrar</Link>
@@ -114,7 +114,7 @@ export function Register() {
   return (
     <>
       <PageHeader title="Cadastro" right={<span />} />
-      <form onSubmit={submit} noValidate className="page flex flex-col gap-4">
+      <form onSubmit={submit} noValidate className="page page-narrow flex flex-col gap-4">
         <div>
           <h1 className="h1">Cadastro de comprador</h1>
           <p className="mt-1 text-sm">Para lojistas e compradores do setor. A organização analisa os dados antes de liberar produtos e orçamentos.</p>
@@ -167,7 +167,7 @@ export function ForgotPassword() {
     <>
       <PageHeader title="Recuperar senha" back="/entrar" right={<span />} />
       <form
-        className="page flex flex-col gap-4"
+        className="page page-narrow flex flex-col gap-4"
         onSubmit={async (e) => {
           e.preventDefault();
           const r = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/nova-senha` });
@@ -192,7 +192,7 @@ export function NewPassword() {
     <>
       <PageHeader title="Nova senha" back="/minha-area" right={<span />} />
       <form
-        className="page flex flex-col gap-4"
+        className="page page-narrow flex flex-col gap-4"
         onSubmit={async (e) => {
           e.preventDefault();
           if (password.length < 8) return setError('Use pelo menos 8 caracteres.');
