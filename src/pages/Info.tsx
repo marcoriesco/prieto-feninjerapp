@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { Bell, Bookmark, BusFront, Hammer } from 'lucide-react';
 import { Photo } from '../components/cards';
 import { Chips, cx, Empty, PageHeader, Pending, Sample, SectionTitle, useTitle } from '../components/ui';
-import { DAYS, EVENTS, FAIR, NOTICES, PLACES, SERVICES, SHUTTLES, SOON, Soon } from '../data/fair';
+import { DAYS, EVENTS, FAIR, PLACES, SERVICES, SHUTTLES, SOON, Soon } from '../data/fair';
 import { fmtDate, mediaUrl } from '../lib/format';
+import { markSeen, SAMPLE_NOTICES, safeHref, useHome } from '../lib/home';
 import { useHotels, usePost, usePosts } from '../lib/queries';
 
 /* ------------------------------------------------------------ programação */
 const KEY = 'feninjer-programacao';
-function useSaved() {
+export function useSaved() {
   const [ids, set] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(KEY) ?? '[]');
@@ -223,20 +224,31 @@ export function NewsPage() {
 /* ------------------------------------------------------------ notificações e em construção */
 export function Notices() {
   useTitle('Notificações');
+  const { home, ready } = useHome();
+  const real = home.notices.length > 0;
+  const last = home.notices[0]?.at;
+  useEffect(() => {
+    if (last) markSeen(last);
+  }, [last]);
   return (
     <>
-      <PageHeader title="Notificações" back="/minha-area" />
+      <PageHeader title="Notificações" />
       <div className="page">
-        <Sample>Os avisos no celular entram na versão final para Android e iOS.</Sample>
-        {NOTICES.map((n) => (
-          <div key={n.id} className="row items-start">
-            <Bell size={20} className="mt-0.5 shrink-0 text-muted" />
-            <div>
-              <h2 className="font-bold text-ink-strong">{n.title}</h2>
-              <p className="text-sm">{n.text}</p>
+        {ready && !real && <Sample>Os comunicados da organização vão aparecer aqui. Os avisos no celular entram na versão final para Android e iOS.</Sample>}
+        {ready && (real ? home.notices : SAMPLE_NOTICES).map((n) => {
+          const href = safeHref(n.href);
+          return (
+            <div key={n.id} className="row items-start">
+              <Bell size={20} className="mt-0.5 shrink-0 text-muted" />
+              <div className="min-w-0 [overflow-wrap:anywhere]">
+                <h2 className="font-bold text-ink-strong">{n.title}</h2>
+                <p className="whitespace-pre-line text-sm">{n.text}</p>
+                {n.at && <p className="text-[13px] text-muted">{fmtDate(n.at)}</p>}
+                {href && (href.startsWith('/') ? <Link to={href} className="link">Abrir</Link> : <a href={href} target="_blank" rel="noreferrer" className="link">Abrir</a>)}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

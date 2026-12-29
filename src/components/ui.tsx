@@ -3,8 +3,9 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as ToastPrimitive from '@radix-ui/react-toast';
-import { CalendarDays, ChevronLeft, ClipboardList, Heart, Home, Loader2, Map, Minus, Plus, Store, User, X } from 'lucide-react';
+import { Bell, CalendarDays, ChevronLeft, ClipboardList, Heart, Home, Loader2, Map, Minus, Plus, Store, User, X } from 'lucide-react';
 import { useApp } from '../lib/app';
+import { seenAt, useHome } from '../lib/home';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -23,6 +24,17 @@ function CartButton() {
     </Link>
   );
 }
+function BellButton() {
+  const { home } = useHome();
+  const seen = seenAt();
+  const fresh = home.notices.filter((n) => n.at > seen).length;
+  return (
+    <Link to="/notificacoes" className="icon-btn tap" aria-label={fresh ? `Notificações: ${fresh} ${fresh === 1 ? 'nova' : 'novas'}` : 'Notificações'}>
+      <Bell size={22} />
+      {!!fresh && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-brand-ink ring-2 ring-white" />}
+    </Link>
+  );
+}
 const bar = 'sticky top-0 z-30 border-b border-line bg-white/95 pt-safe backdrop-blur-md';
 export const TopBar = () => (
   <header className={bar}>
@@ -30,7 +42,10 @@ export const TopBar = () => (
       <Link to="/" aria-label="Início" className="tap flex min-h-11 items-center">
         <Logo />
       </Link>
-      <CartButton />
+      <div className="flex">
+        <BellButton />
+        <CartButton />
+      </div>
     </div>
   </header>
 );
